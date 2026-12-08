@@ -37,6 +37,8 @@ contextBridge.exposeInMainWorld('central', {
   reativar: (id, papel) => call('reativar', id, papel),
   regraApp: (appId, restrito) => call('regra-app', appId, restrito),
   acessoApp: (appId, ids) => call('acesso-app', appId, ids),
+  /** Só para o proprietário da HDL (o banco confere de novo): [{ id, email }] -> { changed, members }. */
+  migrarEmails: (lista) => call('migrar-emails', lista),
   copiar: (texto) => call('copiar', texto),
   /** Eventos: estado, progresso, ocupado, abrindo, central-status, conta. */
   on: (event, fn) => {

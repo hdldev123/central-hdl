@@ -16,7 +16,7 @@ import { pastaApps, lerInstalado, instalarPacote, removerInstalado, recuperarTro
 import { validateCatalog } from './lib/catalog.js';
 import { appRestrito, temAcesso } from './lib/acesso.js';
 import { createLog } from './lib/log.js';
-import { entrar, renovar, sair, perfil, cadastrar, rpc } from './lib/conta.js';
+import { entrar, renovar, sair, perfil, cadastrar, rpc, mudancasDeEmail } from './lib/conta.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ICON = path.join(HERE, 'icone.png');
@@ -759,6 +759,11 @@ const PAPEIS = ['owner', 'admin', 'member', 'guest'];
 const soAdmin = () => {
   if (sessao?.perfil?.situacao !== 'ativa' || !sessao.perfil.admin) throw new Error('Só administradores e proprietários da HDL podem fazer isso.');
 };
+/** Migrar e-mail de login é só do proprietário (o banco confere de novo). */
+const soDono = () => {
+  soAdmin();
+  if (sessao.perfil.papel !== 'owner') throw new Error('Só proprietários da HDL podem migrar e-mails.');
+};
 const idDe = (v) => {
   const n = Number(v);
   if (typeof v === 'boolean' || v === null || !Number.isSafeInteger(n) || n <= 0) throw new Error('Pessoa inválida.');
@@ -837,6 +842,22 @@ handleAdmin('acesso-app', async (appId, ids) => {
   const lista = [...new Set(ids.map(idDe))];
   const r = await acaoAdmin('set_app_members', { p_app: appDe(appId), p_users: lista }, `definiu quem acessa o app ${appId}: ${lista.length} pessoa(s)`);
   await aposMudarAcessos();
+  return r;
+});
+handle('migrar-emails', async (lista) => {
+  soDono();
+  const mudancas = mudancasDeEmail(lista);
+  let r;
+  try {
+    // o registro leva só os ids e a quantidade, nunca os e-mails
+    r = await acaoAdmin('hdl_change_emails', { p_changes: mudancas }, `migrou o e-mail de ${mudancas.length} conta(s): ${mudancas.map((m) => m.user).join(', ')}`);
+  } catch (err) {
+    if (err.status === 404 || /PGRST202|could not find the function/i.test(err.message)) {
+      throw new Error('O banco da HDL ainda não tem a migração de e-mails (20261208120000_migracao_email). Peça para aplicá-la no Supabase.');
+    }
+    throw err;
+  }
+  await aposMudarAcessos(); // o próprio dono pode ter migrado o próprio e-mail
   return r;
 });
 handle('copiar', (texto) => clipboard.writeText(String(texto ?? '').slice(0, 4000)));

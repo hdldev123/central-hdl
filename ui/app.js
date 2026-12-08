@@ -618,6 +618,8 @@ function cartaoMembro(m) {
     }, cargos.map((c) => h('option', { value: c, selected: c === m.role }, PAPEIS[c]))),
     h('div', { class: 'tags chips-apps' }, chipsDeApps(m)),
     h('div', { class: 'botoes' },
+      // só o proprietário migra e-mail: para os outros o botão nem existe
+      souDono() ? h('button', { type: 'button', class: 'btn btn-p btn-sec email', onclick: () => migrarEmails([m]) }, 'E-mail') : null,
       h('button', { type: 'button', class: 'btn btn-p btn-sec acessos', onclick: () => editarAcessos(m) }, 'Acessos'),
       h('button', {
         type: 'button', class: 'btn btn-p btn-sec remover', disabled: !mexe,
@@ -704,6 +706,7 @@ function renderPessoas() {
 
   $('lista-pendentes').replaceChildren(...(n ? pessoas.pendentes.map(cartaoPendente) : [vazioPessoas('Ninguém aguardando aprovação.')]));
   const membros = pessoas.membros ?? [];
+  $('btn-migrar-emails').hidden = !souDono() || !(pessoas.membros ?? []).length;
   $('lista-membros').replaceChildren(...(membros.length ? membros.map(cartaoMembro) : [vazioPessoas('Nenhum membro ativo.')]));
   const lista = pessoas.apps ?? [];
   $('lista-apps').replaceChildren(...(lista.length ? lista.map(cartaoApp) : [vazioPessoas('O catálogo não tem apps.')]));
@@ -862,6 +865,70 @@ $('convite-copiar').addEventListener('click', () => executar(async () => {
   toast('Mensagem copiada. Cole no WhatsApp ou no e-mail.');
 }));
 $('convite-ok').addEventListener('click', () => $('dlg-convite').close());
+
+// ---- migração de e-mails (só proprietário; o diálogo fica fora de #pessoas e não é recriado na releitura)
+const EMAIL_VALIDO = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+let mudancasEmail = [];
+const etapaEmails = (revisao) => {
+  $('form-emails').hidden = revisao;
+  $('emails-revisao').hidden = !revisao;
+};
+function migrarEmails(lista) {
+  if (!souDono() || !lista?.length) return;
+  $('emails-lista').replaceChildren(...lista.map((m) => h('div', { class: 'email-linha' },
+    avatarDe(m.displayName, m.avatarColor),
+    h('div', { class: 'email-nome' }, h('b', {}, m.displayName), h('small', {}, m.email ?? 'sem e-mail')),
+    h('input', {
+      type: 'email', value: m.email ?? '', autocomplete: 'off', spellcheck: false,
+      'aria-label': `Novo e-mail de ${m.displayName}`, 'data-pessoa': m.id, 'data-atual': m.email ?? '',
+    }))));
+  etapaEmails(false);
+  erroCampo('emails-erro', '');
+  erroCampo('emails-erro-revisao', '');
+  $('dlg-emails').showModal();
+  $('emails-lista').querySelector('input')?.focus();
+}
+$('btn-migrar-emails').addEventListener('click', () => migrarEmails(pessoas.membros));
+$('emails-cancelar').addEventListener('click', () => $('dlg-emails').close());
+$('emails-voltar').addEventListener('click', () => {
+  etapaEmails(false);
+  erroCampo('emails-erro-revisao', '');
+  $('emails-lista').querySelector('input')?.focus();
+});
+$('form-emails').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const membros = pessoas.membros ?? [];
+  const trocas = [...$('emails-lista').querySelectorAll('input')]
+    .map((i) => ({ id: Number(i.dataset.pessoa), atual: i.dataset.atual, email: i.value.trim().toLowerCase() }))
+    .filter((t) => t.email !== t.atual.toLowerCase())
+    .map((t) => ({ ...t, nome: membros.find((m) => m.id === t.id)?.displayName ?? 'Pessoa' }));
+  const falha = (msg) => erroCampo('emails-erro', msg);
+  if (!trocas.length) return falha('Nenhum e-mail foi alterado.');
+  const vistos = new Set();
+  for (const t of trocas) {
+    if (t.email.length > 254 || !EMAIL_VALIDO.test(t.email)) return falha(`E-mail inválido: ${t.email}`);
+    if (vistos.has(t.email)) return falha(`O e-mail ${t.email} aparece mais de uma vez.`);
+    vistos.add(t.email);
+    const outro = membros.find((m) => m.id !== t.id && (m.email ?? '').toLowerCase() === t.email);
+    if (outro) return falha(`O e-mail ${t.email} já é de ${outro.displayName}.`);
+  }
+  falha('');
+  mudancasEmail = trocas;
+  $('emails-resumo').replaceChildren(...trocas.map((t) => h('li', {}, h('b', {}, `${t.nome}: `), `${t.atual || 'sem e-mail'} → ${t.email}`)));
+  etapaEmails(true);
+  $('emails-confirmar').focus();
+});
+$('emails-confirmar').addEventListener('click', () => {
+  const mudancas = mudancasEmail;
+  enviando($('emails-confirmar'), 'Migrando…', 'emails-erro-revisao', async () => {
+    const r = await api.migrarEmails(mudancas.map(({ id, email }) => ({ id, email })));
+    $('dlg-emails').close();
+    avisoPessoas(mudancas.length === 1
+      ? `${mudancas[0].nome} agora entra com ${mudancas[0].email}. A senha continua a mesma.`
+      : `${plural(r?.changed ?? mudancas.length, 'e-mail migrado', 'e-mails migrados')}. As senhas continuam as mesmas.`);
+    await atualizarPessoas();
+  });
+});
 
 // ------------------------------------------------------------ atualização da própria Central
 const reiniciarCentral = () => executar(() => api.reiniciar());
