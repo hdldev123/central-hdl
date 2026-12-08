@@ -64,6 +64,8 @@ Toda a autorização da Central e dos apps fica em **Pessoas** (seção Administ
 - **Convites:** convites dos últimos 30 dias e **Novo convite** (ver acima).
 - **Inativas:** contas **removidas** ou **recusadas**, com **Reativar** no cargo escolhido (Administrador só pelo proprietário). Os acessos aos apps precisam ser dados de novo.
 
+**Migrar e-mails (só proprietário):** na sub-aba Pessoas, o proprietário vê **Migrar e-mails** (todos os membros de uma vez) e **E-mail** em cada membro. Ele digita o novo e-mail, confere o resumo e confirma; o lote é atômico (se um item falhar, nada muda). A pessoa passa a entrar na Central e nos apps com o novo e-mail, a senha não muda e nenhuma mensagem é enviada. Depende da migração `20261208120000_migracao_email` do Supabase, que fica no repositório do Prosa; sem ela a Central avisa que o banco precisa recebê-la. O registro guarda só os ids, nunca os e-mails.
+
 **Remover** tira a pessoa da organização HDL e **desativa a conta** (situação "removida", sem tags): ela perde o acesso a todos os apps e, ao abrir a Central, vê "Seu acesso à HDL foi encerrado.". Dá para reativar em Inativas.
 
 #### Regra de cada app

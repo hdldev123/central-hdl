@@ -7,7 +7,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { parseLatestYml, compareVersions, download, latestRelease, latestPackage } from '../lib/releases.js';
 import { parseRegistry, findInstalled, folderOf, chaveAumid, programaDoRegistro } from '../lib/windows.js';
-import { entrar, renovar, perfil, sair, cadastrar } from '../lib/conta.js';
+import { entrar, renovar, perfil, sair, cadastrar, mudancasDeEmail } from '../lib/conta.js';
 import { lerInstalado, instalarPacote, removerInstalado, recuperarTrocas, esperarAte } from '../lib/gerenciados.js';
 import { validateCatalog } from '../lib/catalog.js';
 import { createLog } from '../lib/log.js';
@@ -453,4 +453,17 @@ test('esperarAte: resolve quando a condição vira verdadeira e desiste no prazo
 
 test('notificações: chave do AppUserModelID no registro do usuário', () => {
   assert.equal(chaveAumid('br.hdl.fluxo'), 'HKCU\\Software\\Classes\\AppUserModelId\\br.hdl.fluxo');
+});
+
+test('migração de e-mail: valida e normaliza o lote', () => {
+  assert.deepEqual(mudancasDeEmail([{ id: '5', email: '  Ana@HDL.com.br ' }, { id: 9, email: 'b@hdl.com.br' }]),
+    [{ user: 5, email: 'ana@hdl.com.br' }, { user: 9, email: 'b@hdl.com.br' }]);
+  for (const id of [0, -1, 1.5, 'x', null, true, undefined]) assert.throws(() => mudancasDeEmail([{ id, email: 'a@b.co' }]), /Pessoa inválida\./);
+  for (const email of ['', 'sem-arroba', 'a@b', 'a b@c.de', `${'a'.repeat(250)}@b.co`]) assert.throws(() => mudancasDeEmail([{ id: 1, email }]), /E-mail inválido/);
+  assert.throws(() => mudancasDeEmail([{ id: 1, email: 'a@b.co' }, { id: '1', email: 'c@d.co' }]), /A mesma pessoa aparece mais de uma vez\./);
+  assert.throws(() => mudancasDeEmail([{ id: 1, email: 'a@b.co' }, { id: 2, email: 'A@B.co' }]), /O e-mail a@b\.co aparece mais de uma vez\./);
+  for (const vazio of [[], null, 'x']) assert.throws(() => mudancasDeEmail(vazio), /Nenhum e-mail para migrar\./);
+  const muitos = Array.from({ length: 201 }, (_, i) => ({ id: i + 1, email: `u${i}@b.co` }));
+  assert.throws(() => mudancasDeEmail(muitos), /No máximo 200 trocas por vez\./);
+  assert.equal(mudancasDeEmail(muitos.slice(0, 200)).length, 200);
 });
