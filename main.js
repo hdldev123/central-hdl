@@ -852,7 +852,8 @@ handle('migrar-emails', async (lista) => {
     // o registro leva só os ids e a quantidade, nunca os e-mails
     r = await acaoAdmin('hdl_change_emails', { p_changes: mudancas }, `migrou o e-mail de ${mudancas.length} conta(s): ${mudancas.map((m) => m.user).join(', ')}`);
   } catch (err) {
-    if (err.status === 404 || /PGRST202|could not find the function/i.test(err.message)) {
+    // só a função ausente: o banco também responde 404 em recusas próprias (ex.: conta fora da HDL)
+    if (/PGRST202|could not find the function/i.test(err.message)) {
       throw new Error('O banco da HDL ainda não tem a migração de e-mails (20261208120000_migracao_email). Peça para aplicá-la no Supabase.');
     }
     throw err;
