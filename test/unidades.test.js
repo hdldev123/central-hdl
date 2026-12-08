@@ -7,7 +7,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { parseLatestYml, compareVersions, download, latestRelease, latestPackage } from '../lib/releases.js';
 import { parseRegistry, findInstalled, folderOf, chaveAumid, programaDoRegistro } from '../lib/windows.js';
-import { entrar, renovar, perfil, sair, cadastrar, mudancasDeEmail } from '../lib/conta.js';
+import { entrar, renovar, perfil, sair, cadastrar, mudancasDeEmail, avisarEmailMigrado } from '../lib/conta.js';
 import { lerInstalado, instalarPacote, removerInstalado, recuperarTrocas, esperarAte } from '../lib/gerenciados.js';
 import { validateCatalog } from '../lib/catalog.js';
 import { createLog } from '../lib/log.js';
@@ -144,6 +144,32 @@ test('conta HDL: entrar, renovar, perfil e mensagens de erro', async () => {
   chamadas.length = 0;
   await sair(resposta(204), cfg, 'a1');
   assert.match(chamadas[0].url, /\/auth\/v1\/logout\?scope=local$/);
+});
+
+test('aviso de e-mail migrado: chama a função e normaliza a resposta', async () => {
+  const cfg = { url: 'https://exemplo.supabase.co', chave: 'anon' };
+  const chamadas = [];
+  const resposta = (status, corpo) => async (url, init) => {
+    chamadas.push({ url, init });
+    return new Response(JSON.stringify(corpo), { status });
+  };
+  const r = await avisarEmailMigrado(resposta(200, { enviados: 2, falhas: ['Ana'], falhasAntigo: ['Bia'] }), cfg, 'tok');
+  assert.deepEqual(r, { enviados: 2, falhas: ['Ana'], falhasAntigo: ['Bia'] });
+  assert.equal(chamadas[0].url, 'https://exemplo.supabase.co/functions/v1/avisar-email-migrado');
+  assert.equal(chamadas[0].init.method, 'POST');
+  assert.equal(chamadas[0].init.headers.authorization, 'Bearer tok');
+  assert.equal(chamadas[0].init.headers.apikey, 'anon');
+  assert.deepEqual(JSON.parse(chamadas[0].init.body), {});
+
+  assert.deepEqual(await avisarEmailMigrado(resposta(200, { enviados: 1 }), cfg, 'tok'), { enviados: 1, falhas: [], falhasAntigo: [] });
+  assert.deepEqual(await avisarEmailMigrado(resposta(200, { enviados: 'x', falhas: [1, 'Ana'], falhasAntigo: null }), cfg, 'tok'), { enviados: 0, falhas: ['Ana'], falhasAntigo: [] });
+
+  const erro = await avisarEmailMigrado(resposta(502, { erro: 'x' }), cfg, 'tok').catch((e) => e);
+  assert.equal(erro.name, 'Error');
+  assert.equal(erro.message, 'x');
+  assert.equal(erro.status, 502);
+  const naoPublicada = await avisarEmailMigrado(resposta(404, { erro: 'Function not found' }), cfg, 'tok').catch((e) => e);
+  assert.equal(naoPublicada.status, 404);
 });
 
 test('conta HDL: cadastro com convite', async () => {

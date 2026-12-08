@@ -16,7 +16,7 @@ import { pastaApps, lerInstalado, instalarPacote, removerInstalado, recuperarTro
 import { validateCatalog } from './lib/catalog.js';
 import { appRestrito, temAcesso } from './lib/acesso.js';
 import { createLog } from './lib/log.js';
-import { entrar, renovar, sair, perfil, cadastrar, rpc, mudancasDeEmail } from './lib/conta.js';
+import { entrar, renovar, sair, perfil, cadastrar, rpc, mudancasDeEmail, avisarEmailMigrado } from './lib/conta.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ICON = path.join(HERE, 'icone.png');
@@ -858,8 +858,22 @@ handle('migrar-emails', async (lista) => {
     }
     throw err;
   }
+  // aviso por e-mail: melhor esforço, a migração já valeu e uma falha aqui nunca vira erro
+  let aviso;
+  if (r?.changed > 0) {
+    try {
+      aviso = await comToken((t) => avisarEmailMigrado(net.fetch, SUPABASE, t));
+      log.info(`aviso de e-mail migrado: ${aviso.enviados} enviado(s), ${aviso.falhas.length} falha(s)`);
+    } catch (err) {
+      const msg = err?.status === 404 || /not found|function.*not/i.test(err?.message ?? '')
+        ? 'O aviso por e-mail ainda não está ativo no servidor da HDL.'
+        : (err?.message || 'Erro desconhecido.');
+      aviso = { erro: msg };
+      log.warn(`aviso de e-mail migrado não enviado: ${msg}`);
+    }
+  }
   await aposMudarAcessos(); // o próprio dono pode ter migrado o próprio e-mail
-  return r;
+  return { ...r, aviso };
 });
 handle('copiar', (texto) => clipboard.writeText(String(texto ?? '').slice(0, 4000)));
 
