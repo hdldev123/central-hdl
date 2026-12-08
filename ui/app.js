@@ -517,12 +517,12 @@ function avatarDe(nome, cor) {
 // ---- avisos: erro perto da ação, sucesso discreto no topo da aba
 const erroDaAcao = () => h('p', { class: 'entrada-erro acao-erro', role: 'alert', hidden: true });
 let timerAviso = null;
-function avisoPessoas(msg) {
+function avisoPessoas(msg, { duracao = 6000 } = {}) {
   const el = $('pessoas-aviso');
   el.textContent = msg;
   el.hidden = !msg;
   clearTimeout(timerAviso);
-  if (msg) timerAviso = setTimeout(() => { el.hidden = true; }, 6000);
+  if (msg) timerAviso = setTimeout(() => { el.hidden = true; }, duracao);
 }
 
 /** Roda fn com o cartão travado; o erro aparece no próprio cartão, sem sair da aba. */
@@ -923,9 +923,23 @@ $('emails-confirmar').addEventListener('click', () => {
   enviando($('emails-confirmar'), 'Migrando…', 'emails-erro-revisao', async () => {
     const r = await api.migrarEmails(mudancas.map(({ id, email }) => ({ id, email })));
     $('dlg-emails').close();
-    avisoPessoas(mudancas.length === 1
+    let msg = mudancas.length === 1
       ? `${mudancas[0].nome} agora entra com ${mudancas[0].email}. A senha continua a mesma.`
-      : `${plural(r?.changed ?? mudancas.length, 'e-mail migrado', 'e-mails migrados')}. As senhas continuam as mesmas.`);
+      : `${plural(r?.changed ?? mudancas.length, 'e-mail migrado', 'e-mails migrados')}. As senhas continuam as mesmas.`;
+    const aviso = r?.aviso;
+    let falhou = false;
+    if (aviso?.erro) {
+      msg += ` O aviso por e-mail não foi enviado: ${aviso.erro}`;
+      falhou = true;
+    } else if (aviso) {
+      const falhas = aviso.falhas ?? [];
+      const antigo = aviso.falhasAntigo ?? [];
+      if (falhas.length) msg += ` Não foi possível avisar por e-mail: ${falhas.join(', ')}.`;
+      else if (aviso.enviados === r.changed) msg += r.changed === 1 ? ' A pessoa foi avisada por e-mail.' : ' As pessoas foram avisadas por e-mail.';
+      if (antigo.length) msg += ` O aviso para o e-mail antigo não saiu para: ${antigo.join(', ')}.`;
+      falhou = falhas.length > 0 || antigo.length > 0;
+    }
+    avisoPessoas(msg, falhou ? { duracao: 15000 } : undefined);
     await atualizarPessoas();
   });
 });
