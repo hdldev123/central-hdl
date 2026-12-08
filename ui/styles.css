@@ -355,6 +355,21 @@ dialog .entrada-erro { margin-top: 12px; }
 .dlg-texto.aviso { margin-top: 12px; color: var(--ambar); font-size: 13px; }
 .codigo { margin-top: 14px; padding: 18px; border: 1px dashed var(--ciano-linha); border-radius: 12px; background: var(--ciano-fundo); color: var(--ciano-claro); font-size: 28px; font-weight: 700; letter-spacing: .12em; text-align: center; user-select: all; }
 
+/* ---------------------------------------------------------------- migração de e-mails */
+.rotulo-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
+.rotulo-linha .rotulo { margin: 0; }
+.emails-lista { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; max-height: 50vh; overflow-y: auto; }
+.email-linha { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 4px 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--linha); border-radius: 10px; background: var(--cartao-2); }
+.email-linha .avatar { width: 40px; height: 40px; font-size: 14px; grid-row: span 2; }
+.email-linha b { color: var(--texto-forte); font-weight: 600; }
+.email-linha small { color: var(--texto-3); font-size: 12px; overflow-wrap: anywhere; }
+.email-linha .email-nome { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.email-linha input { grid-column: 1 / -1; height: 40px; padding: 0 12px; border: 1px solid var(--linha); border-radius: 8px; background: var(--cartao); color: var(--texto); font: inherit; outline: none; }
+.email-linha input:focus { border-color: var(--ciano); }
+.emails-resumo { margin: 14px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; max-height: 50vh; overflow-y: auto; }
+.emails-resumo li { padding: 10px 12px; border: 1px solid var(--linha); border-radius: 10px; background: var(--cartao-2); color: var(--texto-2); overflow-wrap: anywhere; }
+.emails-resumo b { color: var(--texto-forte); font-weight: 600; }
+
 /* ---------------------------------------------------------------- tags de acesso aos apps */
 .tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .chip-tag { font-size: 11px; letter-spacing: .04em; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--ciano-linha); background: var(--ciano-fundo); color: var(--ciano-claro); }

@@ -201,7 +201,10 @@
         <div id="painel-pessoas" class="painel-pessoas" role="tabpanel" aria-labelledby="aba-pessoas">
           <h2 class="mono rotulo">AGUARDANDO APROVAÇÃO</h2>
           <div id="lista-pendentes" class="lista-pessoas"></div>
-          <h2 class="mono rotulo">MEMBROS</h2>
+          <div class="rotulo-linha">
+            <h2 class="mono rotulo">MEMBROS</h2>
+            <button id="btn-migrar-emails" class="btn btn-p btn-sec" type="button" hidden>Migrar e-mails</button>
+          </div>
           <div id="lista-membros" class="lista-pessoas"></div>
         </div>
 
@@ -274,6 +277,23 @@
       <p id="acessos-erro" class="entrada-erro" role="alert" hidden></p>
       <div class="dlg-rodape"><button id="acessos-cancelar" class="btn btn-sec" type="button">Cancelar</button><button id="acessos-salvar" class="btn" type="submit">Salvar acessos</button></div>
     </form>
+  </dialog>
+  <dialog id="dlg-emails" aria-labelledby="emails-titulo">
+    <form id="form-emails" novalidate>
+      <span class="mono sobrancelha">// E-MAIL DE LOGIN</span>
+      <h2 id="emails-titulo">Migrar e-mails</h2>
+      <p class="dlg-texto">A pessoa passa a entrar na Central e em todos os apps da HDL com o novo e-mail. A senha não muda e nenhuma mensagem de confirmação é enviada.</p>
+      <div id="emails-lista" class="emails-lista"></div>
+      <p id="emails-erro" class="entrada-erro" role="alert" hidden></p>
+      <div class="dlg-rodape"><button id="emails-cancelar" class="btn btn-sec" type="button">Cancelar</button><button id="emails-continuar" class="btn" type="submit">Continuar</button></div>
+    </form>
+    <div id="emails-revisao" hidden>
+      <span class="mono sobrancelha">// CONFERÊNCIA</span>
+      <h2>Confira antes de migrar</h2>
+      <ul id="emails-resumo" class="emails-resumo"></ul>
+      <p id="emails-erro-revisao" class="entrada-erro" role="alert" hidden></p>
+      <div class="dlg-rodape"><button id="emails-voltar" class="btn btn-sec" type="button">Voltar</button><button id="emails-confirmar" class="btn" type="button">Migrar e-mails</button></div>
+    </div>
   </dialog>
   <dialog id="dlg-confirmar-pessoas" aria-labelledby="confirmar-pessoas-titulo">
     <span class="mono sobrancelha">// CONFIRMAR</span>
