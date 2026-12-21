@@ -43,12 +43,12 @@ Em **Mural › Administrar Mural**:
 1. **Banco:** `npx supabase db push` no repositório do Prosa (`hello-prosa`), que aplica `20261222120000_mural.sql`. Depende de `20261221120000_perfil_unificado.sql`.
 2. **Função:** `npx supabase functions deploy mural-github --no-verify-jwt`.
 3. **Segredo:** gere um valor aleatório e rode `npx supabase secrets set MURAL_WEBHOOK_SECRET=<valor>`.
-4. **GitHub**, em organização `hdldev123` › Settings › Webhooks › Add webhook:
+4. **GitHub:** `hdldev123` é uma conta de usuário, não uma organização, então o webhook é criado **em cada repositório** que deve aparecer no Mural (por exemplo `central-hdl`, `hello-prosa`, `mesa-pauta`). Isso exige permissão de admin no repositório. Em *repositório* › Settings › Webhooks › Add webhook:
    - Payload URL: `https://uydadfhfqfeapnktwsus.supabase.co/functions/v1/mural-github`
    - Content type: `application/json`
-   - Secret: o mesmo valor do passo 3
-   - Eventos: **Pull requests**, **Pushes** e **Releases**
-5. O GitHub manda um `ping`, e a função responde `{ ok: true, pong: true }`. A partir daí, cada PR mergeado aparece no Mural. Inclua os repositórios e ligue as pessoas em **Administrar Mural**.
+   - Secret: o mesmo valor do passo 3, igual em todos os repositórios
+   - Eventos: *Let me select individual events* › **Pull requests**, **Pushes** e **Releases**
+5. Em cada repositório, o GitHub manda um `ping`, e a função responde `{ ok: true, pong: true }` (Webhooks › Recent Deliveries). A partir daí, cada PR mergeado aparece no Mural. Inclua os repositórios e ligue as pessoas em **Administrar Mural**.
 
 O webhook só recebe o que acontece **depois** de ligado. A importação do histórico (últimos 30 dias) ainda não existe e é o próximo passo.
 
