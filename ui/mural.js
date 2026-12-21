@@ -449,6 +449,7 @@ export function montarEquipe(deps) {
 
   function telaPerfil() {
     const { person: p, deliveries, pins, showcase } = estado.perfil;
+    const logins = p.githubLogins ?? (p.githubLogin ? [p.githubLogin] : []);
     const contato = contatoDe(p);
     const partes = [
       h('button', { type: 'button', class: 'link-btn perfil-voltar', onclick: () => { estado.perfil = null; desenhar(); } }, ICONE.voltar(), 'Todos os perfis'),
@@ -456,7 +457,7 @@ export function montarEquipe(deps) {
         avatar(p, 'avatar-xg'),
         h('div', { class: 'perfil-publico-txt' },
           h('h2', {}, p.displayName),
-          h('small', { class: 'mono' }, `@${p.username}${p.githubLogin ? ` · GitHub @${p.githubLogin}` : ''}`),
+          h('small', { class: 'mono' }, `@${p.username}${logins.length ? ` · GitHub ${logins.map((l) => `@${l}`).join(' · ')}` : ''}`),
           h('p', {}, p.bio || 'Sem bio ainda.'),
           contato ? h('small', { class: 'pessoa-contato' }, contato) : null),
         h('div', { class: 'perfil-numeros' },
@@ -464,7 +465,7 @@ export function montarEquipe(deps) {
           h('span', {}, h('b', {}, String(pins)), h('small', {}, pins === 1 ? 'super entrega' : 'super entregas'))),
         p.isMe ? h('button', { type: 'button', class: 'btn btn-sec btn-p', onclick: () => deps.abrirMeuPerfil() }, 'Editar meu perfil') : null),
     ];
-    if (!p.githubLogin) {
+    if (!logins.length) {
       partes.push(h('p', { class: 'post-nota' }, p.isMe
         ? 'Seu perfil ainda não está ligado ao GitHub. Peça a um administrador para ligar, e as suas entregas aparecem aqui.'
         : 'Esta pessoa ainda não está ligada ao GitHub.'));
@@ -493,7 +494,7 @@ export function montarEquipe(deps) {
     if (!r) return;
     await recarregarAdmin(r);
     if (msg) toast(msg);
-    if (acao === 'decidirPin' || acao === 'repositorio' || acao === 'github') await carregarFeed();
+    if (['decidirPin', 'repositorio', 'github', 'desligarGithub'].includes(acao)) await carregarFeed();
     else desenhar();
   }
 
@@ -537,16 +538,36 @@ export function montarEquipe(deps) {
           h('span', {}, h('b', { class: 'mono' }, r.repo), h('small', {}, `${r.posts} ${r.posts === 1 ? 'entrega' : 'entregas'}${r.included ? '' : ' · fora do Mural'}`))), app);
       })) : h('p', { class: 'post-nota' }, 'Nenhum repositório ainda. Configure o webhook do GitHub (docs/mural.md).'));
 
+    // contas que já fizeram entregas mas ainda não são de ninguém: liga com um clique
     blocos.push(h('h3', {}, 'Pessoas e GitHub'),
-      a.unlinked.length ? h('p', { class: 'post-nota' }, `Logins do GitHub sem pessoa: ${a.unlinked.map((u) => `@${u.login} (${u.posts})`).join(', ')}`) : null,
-      h('ul', { class: 'admin-lista' }, a.people.map((p) => {
-        const campo = h('input', { class: 'mono', placeholder: 'usuário do GitHub', 'aria-label': `GitHub de ${p.displayName}`, maxlength: '40' });
-        campo.value = p.githubLogin ?? '';
-        const login = () => campo.value.trim().replace(/^@/, '');
-        return h('li', {}, h('span', { class: 'admin-pessoa' }, avatar(p, 'avatar-p'), h('b', {}, p.displayName)),
-          h('form', { class: 'admin-github', onsubmit: (e) => { e.preventDefault(); acaoAdmin('github', { pessoa: p.id, login: login() }, login() ? `${p.displayName} ligado a @${login()}.` : 'Vínculo removido.'); } },
-            campo, h('button', { type: 'submit', class: 'btn btn-sec btn-p' }, 'Salvar')));
+      h('p', { class: 'post-nota' }, 'Uma pessoa pode ter várias contas do GitHub. As entregas de todas elas aparecem no perfil dela.'));
+    if (a.unlinked.length) {
+      blocos.push(h('ul', { class: 'admin-lista' }, a.unlinked.map((u) => {
+        const pessoa = h('select', { 'aria-label': `Pessoa da conta @${u.login}` }, h('option', { value: '' }, 'Ligar a…'),
+          a.people.map((p) => h('option', { value: String(p.id) }, p.displayName)));
+        const ligar = h('button', { type: 'button', class: 'btn btn-p', disabled: true,
+          onclick: () => acaoAdmin('github', { pessoa: pessoa.value, login: u.login }, `@${u.login} ligado a ${pessoa.selectedOptions[0].textContent}.`) }, 'Ligar');
+        pessoa.addEventListener('change', () => { ligar.disabled = !pessoa.value; });
+        return h('li', { class: 'admin-solta' },
+          h('div', { class: 'admin-txt' }, h('b', { class: 'mono' }, `@${u.login}`), h('small', {}, `${u.posts} ${u.posts === 1 ? 'entrega' : 'entregas'} sem pessoa`)),
+          h('div', { class: 'admin-botoes' }, pessoa, ligar));
       })));
+    }
+    blocos.push(h('ul', { class: 'admin-lista' }, a.people.map((p) => {
+      const logins = p.githubLogins ?? (p.githubLogin ? [p.githubLogin] : []);
+      const campo = h('input', { class: 'mono', placeholder: logins.length ? 'outra conta' : 'usuário do GitHub', 'aria-label': `Adicionar conta do GitHub de ${p.displayName}`, maxlength: '40' });
+      const login = () => campo.value.trim().replace(/^@/, '');
+      return h('li', {},
+        h('span', { class: 'admin-pessoa' }, avatar(p, 'avatar-p'), h('b', {}, p.displayName)),
+        h('div', { class: 'admin-contas' },
+          logins.length
+            ? h('ul', { class: 'contas-github', 'aria-label': `Contas do GitHub de ${p.displayName}` }, logins.map((l) => h('li', { class: 'conta-github mono' }, `@${l}`,
+              h('button', { type: 'button', 'aria-label': `Desligar @${l}`, title: 'Desligar esta conta',
+                onclick: () => { if (confirm(`Desligar @${l} de ${p.displayName}? As entregas dessa conta voltam a ficar sem pessoa.`)) acaoAdmin('desligarGithub', { login: l }, `@${l} desligado.`); } }, '×'))))
+            : h('small', { class: 'post-nota' }, 'Nenhuma conta ligada'),
+          h('form', { class: 'admin-github', onsubmit: (e) => { e.preventDefault(); if (login()) acaoAdmin('github', { pessoa: p.id, login: login() }, `@${login()} ligado a ${p.displayName}.`); } },
+            campo, h('button', { type: 'submit', class: 'btn btn-sec btn-p' }, 'Adicionar'))));
+    })));
 
     return h('section', { class: 'mural-admin', 'aria-label': 'Administrar Mural' }, blocos);
   }
