@@ -1,4 +1,5 @@
 // Interface da Central HDL. Todo conteúdo do catálogo entra como texto (nunca innerHTML).
+import { montarEquipe } from './mural.js';
 
 const api = window.central;
 const $ = (id) => document.getElementById(id);
@@ -50,6 +51,16 @@ const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const iniciais = (nome) => nome.split(/\s+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+
+// Equipe: Mural (entregas do GitHub) e Perfis. Ver ui/mural.js.
+const VIEWS_EQUIPE = ['mural', 'perfis'];
+const equipe = montarEquipe({
+  api, h, svg, toast, iniciais, raiz: $('equipe'),
+  appsDoCatalogo: () => apps.map((a) => ({ id: a.id, nome: a.nome })),
+  abrirMeuPerfil: () => abrirPerfil(),
+  aoPendencias: (n) => { $('n-mural').hidden = !n; $('n-mural').textContent = String(n); },
+  irPara: (view) => { filtro = view; render(); },
+});
 
 function iconeApp(a, grande = false) {
   const cls = `app-icone${grande ? ' g' : ''}`;
@@ -159,6 +170,8 @@ const TITULOS = {
   instalados: ['NESTE COMPUTADOR', 'Instalados'],
   atualizacoes: ['MANUTENÇÃO', 'Atualizações'],
   pessoas: ['ADMINISTRAÇÃO', 'Pessoas'],
+  mural: ['EQUIPE HDL', 'Mural de entregas'],
+  perfis: ['EQUIPE HDL', 'Perfis'],
 };
 
 function render() {
@@ -187,10 +200,17 @@ function render() {
 
   // Pessoas (administração) troca o catálogo inteiro pela lista de contas e convites
   const naPessoas = filtro === 'pessoas';
+  const naEquipe = VIEWS_EQUIPE.includes(filtro);
   $('pessoas').hidden = !naPessoas;
-  document.querySelector('.ferramentas').hidden = naPessoas;
-  document.querySelector('.chips').hidden = naPessoas;
-  $('destaques').hidden = naPessoas;
+  $('equipe').hidden = !naEquipe;
+  document.querySelector('.ferramentas').hidden = naPessoas || naEquipe;
+  document.querySelector('.chips').hidden = naPessoas || naEquipe;
+  $('destaques').hidden = naPessoas || naEquipe;
+  // Mural e Perfis trocam o catálogo pelo conteúdo de ui/mural.js (carregado no clique do menu)
+  if (naEquipe) {
+    $('biblioteca').hidden = true;
+    return;
+  }
   if (naPessoas) {
     $('biblioteca').hidden = true;
     renderPessoas();
@@ -310,6 +330,14 @@ function mostrarConta(c) {
     const avatar = $('conta-avatar');
     avatar.textContent = iniciais(c.nome);
     avatar.style.backgroundColor = c.cor ?? '';
+  }
+  // Equipe (Mural e Perfis): toda conta ativa da HDL, convidados inclusive
+  const ativa = Boolean(c.logado && c.situacao === 'ativa');
+  $('secao-equipe').hidden = !ativa;
+  if (!ativa) {
+    equipe.limpar();
+    $('n-mural').hidden = true;
+    if (VIEWS_EQUIPE.includes(filtro)) { filtro = 'todos'; render(); }
   }
   const admin = ehAdmin(c);
   $('secao-admin').hidden = !admin;
@@ -1090,6 +1118,7 @@ for (const b of document.querySelectorAll('[data-filtro]')) {
     filtro = b.dataset.filtro;
     render();
     if (filtro === 'pessoas') atualizarPessoas();
+    if (VIEWS_EQUIPE.includes(filtro)) equipe.mostrar(filtro);
   });
 }
 $('busca').addEventListener('input', render);

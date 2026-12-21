@@ -12,6 +12,7 @@ import { lerInstalado, instalarPacote, removerInstalado, recuperarTrocas, espera
 import { validateCatalog } from '../lib/catalog.js';
 import { createLog } from '../lib/log.js';
 import { appRestrito, temAcesso } from '../lib/acesso.js';
+import { chamadaDoMural, mural, TIPOS_ELOGIO } from '../lib/mural.js';
 
 test('latest.yml do electron-builder', () => {
   const yml = [
@@ -555,4 +556,49 @@ test('perfil: account_status diz se o perfil está completo; banco antigo não c
   assert.equal((await perfil(resposta({ id: 1, username: 'ana', status: 'active', profileComplete: false }), cfg, 't')).perfilCompleto, false);
   assert.equal((await perfil(resposta({ id: 1, username: 'ana', status: 'active', profileComplete: true }), cfg, 't')).perfilCompleto, true);
   assert.equal((await perfil(resposta({ id: 1, username: 'ana', status: 'active' }), cfg, 't')).perfilCompleto, true);
+});
+
+test('Mural: só ações da lista, com argumentos conferidos', () => {
+  assert.deepEqual(chamadaDoMural('feed', {}), { rpc: 'mural_feed', args: { p_before: null, p_repo: null, p_author: null, p_limit: 30 } });
+  assert.deepEqual(chamadaDoMural('feed', { antes: '2026-12-21T10:00:00Z', repo: 'hdldev123/central-hdl', autor: '7' }).args,
+    { p_before: '2026-12-21T10:00:00.000Z', p_repo: 'hdldev123/central-hdl', p_author: 7, p_limit: 30 });
+  assert.deepEqual(chamadaDoMural('curtir', { id: 3, ligar: true }), { rpc: 'mural_like', args: { p_id: 3, p_on: true } });
+  assert.equal(chamadaDoMural('curtir', { id: 3, ligar: 'sim' }).args.p_on, false); // só true liga
+  assert.deepEqual(chamadaDoMural('comentar', { id: 3, texto: '  Boa!  ' }).args, { p_id: 3, p_body: 'Boa!' });
+  assert.deepEqual(chamadaDoMural('github', { pessoa: 2, login: '@ana-dev' }).args, { p_user: 2, p_login: 'ana-dev' });
+  assert.equal(chamadaDoMural('github', { pessoa: 2, login: '' }).args.p_login, null); // desliga
+  assert.equal(chamadaDoMural('repositorio', { repo: 'hdldev123/x', app: '', incluido: true }).args.p_app, null); // livre
+  assert.equal(TIPOS_ELOGIO.length, 4);
+
+  // ações fora da lista nunca viram RPC (nem nomes herdados de Object)
+  for (const acao of ['account_status', 'mural_ingest', 'constructor', 'toString', '', undefined]) {
+    assert.throws(() => chamadaDoMural(acao, {}), /desconhecida/);
+  }
+  assert.throws(() => chamadaDoMural('curtir', { id: true }), /Identificador/);
+  assert.throws(() => chamadaDoMural('curtir', { id: -1 }), /Identificador/);
+  assert.throws(() => chamadaDoMural('entrega', { id: '1 or 1=1' }), /Identificador/);
+  assert.throws(() => chamadaDoMural('pedirAcesso', { repo: '../segredo' }), /Repositório/);
+  assert.throws(() => chamadaDoMural('pedirAcesso', { repo: 'hdldev123/..' }), /Repositório/);
+  assert.throws(() => chamadaDoMural('elogiar', { id: 1, tipo: 'qualquer', ligar: true }), /elogio/);
+  assert.throws(() => chamadaDoMural('comentar', { id: 1, texto: ' ' }), /1 a 1000/);
+  assert.throws(() => chamadaDoMural('comentar', { id: 1, texto: 'x'.repeat(1001) }), /1 a 1000/);
+  assert.throws(() => chamadaDoMural('indicarPin', { id: 1, motivo: 'curto' }), /10 a 500/);
+  assert.throws(() => chamadaDoMural('repositorio', { repo: 'hdldev123/x', app: 'godmod' }), /App inválido/);
+  assert.throws(() => chamadaDoMural('github', { pessoa: 1, login: 'nome com espaço' }), /GitHub inválido/);
+  assert.throws(() => chamadaDoMural('feed', { antes: 'ontem' }), /Data inválida/);
+});
+
+test('Mural: chama a RPC certa com o token da pessoa', async () => {
+  const cfg = { url: 'https://exemplo.supabase.co', chave: 'pub' };
+  const chamadas = [];
+  const fetch = async (url, init) => {
+    chamadas.push({ url, corpo: JSON.parse(init.body), auth: init.headers.authorization });
+    return new Response(JSON.stringify({ posts: [] }), { status: 200 });
+  };
+  assert.deepEqual(await mural(fetch, cfg, 'tok', 'indicarPin', { id: 9, motivo: 'Resolveu o fechamento do mês.' }), { posts: [] });
+  assert.match(chamadas[0].url, /\/rest\/v1\/rpc\/mural_request_pin$/);
+  assert.deepEqual(chamadas[0].corpo, { p_id: 9, p_reason: 'Resolveu o fechamento do mês.' });
+  assert.equal(chamadas[0].auth, 'Bearer tok');
+  await assert.rejects(mural(fetch, cfg, 'tok', 'mural_ingest', {}), /desconhecida/);
+  assert.equal(chamadas.length, 1);
 });

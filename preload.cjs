@@ -28,6 +28,8 @@ contextBridge.exposeInMainWorld('central', {
   /** Perfil unificado da Conta HDL (nome, sobrenome, nascimento, e-mail, bio): vale para todos os apps. */
   meuPerfil: () => call('meu-perfil'),
   salvarPerfil: (dados) => call('salvar-perfil', dados),
+  /** Mural HDL: acao de uma lista fechada (feed, entrega, curtir, comentar, indicarPin, admin...). */
+  mural: (acao, args) => call('mural', acao, args),
   /** Administração da Conta HDL (o banco confere se a pessoa é proprietária ou administradora). */
   pessoas: () => call('pessoas'),
   convidar: (email, papel, tags) => call('convidar', email, papel, tags),
