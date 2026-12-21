@@ -73,9 +73,10 @@
       <div class="campos-2">
         <label class="campo"><span>E-mail do convite</span><input id="cad-email" type="email" autocomplete="email" spellcheck="false" required></label>
         <label class="campo"><span>Código do convite</span><input id="cad-codigo" class="mono" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX" required></label>
-        <label class="campo"><span>Como quer ser chamado</span><input id="cad-nome" autocomplete="name" maxlength="64" required></label>
-        <label class="campo"><span>Nome de usuário</span><input id="cad-usuario" autocomplete="username" spellcheck="false" maxlength="32" placeholder="ex.: ana.lima" required></label>
+        <label class="campo"><span>Nome</span><input id="cad-nome" autocomplete="given-name" maxlength="40" required></label>
+        <label class="campo"><span>Sobrenome</span><input id="cad-sobrenome" autocomplete="family-name" maxlength="60" required></label>
       </div>
+      <label class="campo"><span>Nome de usuário</span><input id="cad-usuario" autocomplete="username" spellcheck="false" maxlength="32" placeholder="ex.: ana.lima" required></label>
       <label class="campo"><span>Senha <small>(pelo menos 8 caracteres)</small></span><input id="cad-senha" type="password" autocomplete="new-password" minlength="8" required></label>
       <p id="cad-erro" class="entrada-erro" role="alert" hidden></p>
       <button id="cad-botao" class="btn" type="submit">Criar conta</button>
@@ -122,6 +123,18 @@
         </button>
       </div>
 
+      <div id="secao-equipe" class="secao" hidden>
+        <span class="rotulo mono">EQUIPE</span>
+        <button type="button" class="nav" data-filtro="mural">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/></svg>
+          <span>Mural</span><small id="n-mural" class="selo mono" hidden></small>
+        </button>
+        <button type="button" class="nav" data-filtro="perfis">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.5a5 5 0 0 1 5.5 5"/></svg>
+          <span>Perfis</span>
+        </button>
+      </div>
+
       <div id="secao-admin" class="secao" hidden>
         <span class="rotulo mono">ADMINISTRAÇÃO</span>
         <button type="button" class="nav" data-filtro="pessoas">
@@ -133,7 +146,7 @@
       <div class="lateral-fim">
         <div id="conta-card" class="conta-card" hidden>
           <span id="conta-avatar" class="avatar" aria-hidden="true"></span>
-          <div class="conta-txt"><b id="conta-nome"></b><small id="conta-usuario" class="mono"></small></div>
+          <button id="abrir-perfil" class="conta-txt conta-perfil" type="button" title="Meu perfil" aria-label="Abrir meu perfil"><b id="conta-nome"></b><small id="conta-usuario" class="mono"></small></button>
           <button id="sair" class="icone-btn" type="button" title="Sair da conta" aria-label="Sair da conta">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>
           </button>
@@ -187,6 +200,8 @@
         <h2 class="mono rotulo">APLICATIVOS</h2>
         <div id="lista" class="grade"></div>
       </section>
+
+      <section id="equipe" class="equipe" aria-label="Equipe" hidden></section>
 
       <section id="pessoas" class="pessoas" aria-label="Pessoas" hidden>
         <div class="subabas" role="tablist" aria-label="Administração">
@@ -294,6 +309,27 @@
       <p id="emails-erro-revisao" class="entrada-erro" role="alert" hidden></p>
       <div class="dlg-rodape"><button id="emails-voltar" class="btn btn-sec" type="button">Voltar</button><button id="emails-confirmar" class="btn" type="button">Migrar e-mails</button></div>
     </div>
+  </dialog>
+  <dialog id="dlg-perfil" class="dlg-perfil" aria-labelledby="perfil-titulo">
+    <form id="form-perfil" novalidate>
+      <span class="mono sobrancelha">// CONTA HDL</span>
+      <h2 id="perfil-titulo">Meu perfil</h2>
+      <p class="dlg-texto" id="perfil-texto">É o mesmo perfil em todos os aplicativos da HDL: é assim que as pessoas encontram você ao escolher participantes e responsáveis.</p>
+      <div class="perfil-cab">
+        <span id="perfil-avatar" class="avatar perfil-avatar" aria-hidden="true"></span>
+        <div class="perfil-id"><b id="perfil-exibicao"></b><small id="perfil-usuario" class="mono"></small></div>
+      </div>
+      <div class="campos-2">
+        <label class="campo"><span>Nome</span><input id="perfil-nome" autocomplete="given-name" maxlength="40" required></label>
+        <label class="campo"><span>Sobrenome</span><input id="perfil-sobrenome" autocomplete="family-name" maxlength="60" required></label>
+        <label class="campo"><span>Data de nascimento <small id="perfil-idade"></small></span><input id="perfil-nascimento" type="date" min="1900-01-01" required></label>
+        <label class="campo"><span>E-mail <small>(o do login)</small></span><input id="perfil-email" type="email" readonly></label>
+      </div>
+      <label class="campo"><span>Bio <small id="perfil-bio-conta" aria-live="polite"></small></span><textarea id="perfil-bio" rows="2" maxlength="100" placeholder="Uma frase sobre você, seu papel ou no que trabalha"></textarea></label>
+      <label class="alternador"><span><b>Exibir meu e-mail e idade</b><small>Desligado, só você e os administradores da HDL veem esses dados.</small></span><input type="checkbox" role="switch" id="perfil-contato"></label>
+      <p id="perfil-erro" class="entrada-erro" role="alert" hidden></p>
+      <div class="dlg-rodape"><button id="perfil-cancelar" class="btn btn-sec" type="button">Cancelar</button><button id="perfil-salvar" class="btn" type="submit">Salvar perfil</button></div>
+    </form>
   </dialog>
   <dialog id="dlg-confirmar-pessoas" aria-labelledby="confirmar-pessoas-titulo">
     <span class="mono sobrancelha">// CONFIRMAR</span>

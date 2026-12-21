@@ -1,4 +1,5 @@
 // Interface da Central HDL. Todo conteúdo do catálogo entra como texto (nunca innerHTML).
+import { montarEquipe } from './mural.js';
 
 const api = window.central;
 const $ = (id) => document.getElementById(id);
@@ -50,6 +51,16 @@ const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const iniciais = (nome) => nome.split(/\s+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+
+// Equipe: Mural (entregas do GitHub) e Perfis. Ver ui/mural.js.
+const VIEWS_EQUIPE = ['mural', 'perfis'];
+const equipe = montarEquipe({
+  api, h, svg, toast, iniciais, raiz: $('equipe'),
+  appsDoCatalogo: () => apps.map((a) => ({ id: a.id, nome: a.nome })),
+  abrirMeuPerfil: () => abrirPerfil(),
+  aoPendencias: (n) => { $('n-mural').hidden = !n; $('n-mural').textContent = String(n); },
+  irPara: (view) => { filtro = view; render(); },
+});
 
 function iconeApp(a, grande = false) {
   const cls = `app-icone${grande ? ' g' : ''}`;
@@ -159,6 +170,8 @@ const TITULOS = {
   instalados: ['NESTE COMPUTADOR', 'Instalados'],
   atualizacoes: ['MANUTENÇÃO', 'Atualizações'],
   pessoas: ['ADMINISTRAÇÃO', 'Pessoas'],
+  mural: ['EQUIPE HDL', 'Mural de entregas'],
+  perfis: ['EQUIPE HDL', 'Perfis'],
 };
 
 function render() {
@@ -187,10 +200,17 @@ function render() {
 
   // Pessoas (administração) troca o catálogo inteiro pela lista de contas e convites
   const naPessoas = filtro === 'pessoas';
+  const naEquipe = VIEWS_EQUIPE.includes(filtro);
   $('pessoas').hidden = !naPessoas;
-  document.querySelector('.ferramentas').hidden = naPessoas;
-  document.querySelector('.chips').hidden = naPessoas;
-  $('destaques').hidden = naPessoas;
+  $('equipe').hidden = !naEquipe;
+  document.querySelector('.ferramentas').hidden = naPessoas || naEquipe;
+  document.querySelector('.chips').hidden = naPessoas || naEquipe;
+  $('destaques').hidden = naPessoas || naEquipe;
+  // Mural e Perfis trocam o catálogo pelo conteúdo de ui/mural.js (carregado no clique do menu)
+  if (naEquipe) {
+    $('biblioteca').hidden = true;
+    return;
+  }
   if (naPessoas) {
     $('biblioteca').hidden = true;
     renderPessoas();
@@ -289,6 +309,7 @@ let conta = { logado: false };
 let bootTerminou = false;
 let painelEntrada = 'entrar'; // sem sessão: 'entrar' ou 'cadastro'
 let timerPessoas = null;
+let perfilCobrado = false; // já pediu para completar o perfil nesta abertura
 
 const ehAdmin = (c) => Boolean(c.logado && c.situacao === 'ativa' && c.admin);
 
@@ -310,6 +331,14 @@ function mostrarConta(c) {
     avatar.textContent = iniciais(c.nome);
     avatar.style.backgroundColor = c.cor ?? '';
   }
+  // Equipe (Mural e Perfis): toda conta ativa da HDL, convidados inclusive
+  const ativa = Boolean(c.logado && c.situacao === 'ativa');
+  $('secao-equipe').hidden = !ativa;
+  if (!ativa) {
+    equipe.limpar();
+    $('n-mural').hidden = true;
+    if (VIEWS_EQUIPE.includes(filtro)) { filtro = 'todos'; render(); }
+  }
   const admin = ehAdmin(c);
   $('secao-admin').hidden = !admin;
   if (admin && !eraAdmin) {
@@ -320,6 +349,12 @@ function mostrarConta(c) {
     if (filtro === 'pessoas') { filtro = 'todos'; render(); }
   }
   atualizarEntrada();
+  // perfil incompleto (contas de antes do perfil unificado): pede uma vez por abertura da Central
+  if (!c.logado) perfilCobrado = false;
+  else if (bootTerminou && c.situacao === 'ativa' && c.perfilCompleto === false && !c.semConexao && !perfilCobrado) {
+    perfilCobrado = true;
+    abrirPerfil({ completar: true });
+  }
 }
 
 /** Mostra a tela certa por cima da Central: entrar, criar conta, ou a conta aguardando aprovação. */
@@ -420,7 +455,7 @@ $('form-cadastro').addEventListener('submit', (e) => {
   e.preventDefault();
   enviando($('cad-botao'), 'Criando conta…', 'cad-erro', async () => {
     mostrarConta(await api.cadastrar({
-      email: $('cad-email').value, codigo: $('cad-codigo').value, nome: $('cad-nome').value,
+      email: $('cad-email').value, codigo: $('cad-codigo').value, nome: $('cad-nome').value, sobrenome: $('cad-sobrenome').value,
       usuario: $('cad-usuario').value, senha: $('cad-senha').value,
     }));
     $('cad-senha').value = '';
@@ -443,6 +478,92 @@ const sairDaConta = () => executar(async () => {
 });
 $('sair').addEventListener('click', sairDaConta);
 $('situacao-sair').addEventListener('click', sairDaConta);
+
+// ------------------------------------------------------------ meu perfil (Conta HDL, vale para todos os apps)
+const BIO_MAX = 100;
+
+/** Idade completa a partir de AAAA-MM-DD (o banco confere de novo). */
+function idadeDe(data) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(data ?? '');
+  if (!m) return null;
+  const hoje = new Date();
+  let anos = hoje.getFullYear() - Number(m[1]);
+  const mes = hoje.getMonth() + 1;
+  if (mes < Number(m[2]) || (mes === Number(m[2]) && hoje.getDate() < Number(m[3]))) anos -= 1;
+  return anos;
+}
+
+function mostrarIdade() {
+  const anos = idadeDe($('perfil-nascimento').value);
+  $('perfil-idade').textContent = anos === null || anos < 0 ? '' : `(${anos} ${anos === 1 ? 'ano' : 'anos'})`;
+}
+
+function contarBio() {
+  const n = [...$('perfil-bio').value].length;
+  $('perfil-bio-conta').textContent = `${n}/${BIO_MAX}`;
+  $('perfil-bio-conta').classList.toggle('ambar', n > BIO_MAX - 10);
+}
+
+function cabecalhoPerfil() {
+  const nome = [$('perfil-nome').value.trim(), $('perfil-sobrenome').value.trim()].filter(Boolean).join(' ') || conta.nome;
+  $('perfil-exibicao').textContent = nome;
+  $('perfil-avatar').textContent = iniciais(nome);
+  $('perfil-avatar').style.backgroundColor = conta.cor ?? '';
+}
+
+async function abrirPerfil({ completar = false } = {}) {
+  const dlg = $('dlg-perfil');
+  if (dlg.open) return;
+  erroCampo('perfil-erro', '');
+  $('perfil-texto').textContent = completar
+    ? 'Complete seu perfil da Conta HDL. Ele é o mesmo em todos os aplicativos da HDL: é assim que as pessoas encontram você ao escolher participantes e responsáveis.'
+    : 'É o mesmo perfil em todos os aplicativos da HDL: é assim que as pessoas encontram você ao escolher participantes e responsáveis.';
+  $('perfil-cancelar').textContent = completar ? 'Depois' : 'Cancelar';
+  $('perfil-usuario').textContent = `@${conta.usuario ?? ''}`;
+  for (const id of ['perfil-nome', 'perfil-sobrenome', 'perfil-nascimento', 'perfil-email', 'perfil-bio']) $(id).value = '';
+  $('perfil-contato').checked = false;
+  $('perfil-nascimento').max = new Date().toISOString().slice(0, 10);
+  $('form-perfil').inert = true; // até o perfil chegar do servidor
+  cabecalhoPerfil();
+  mostrarIdade();
+  contarBio();
+  dlg.showModal();
+  try {
+    const p = await api.meuPerfil();
+    $('perfil-nome').value = p.nome;
+    $('perfil-sobrenome').value = p.sobrenome;
+    $('perfil-nascimento').value = p.nascimento;
+    $('perfil-email').value = p.email;
+    $('perfil-bio').value = p.bio;
+    $('perfil-contato').checked = p.exibirContato;
+    cabecalhoPerfil();
+    mostrarIdade();
+    contarBio();
+    $('form-perfil').inert = false;
+    $(p.nome && p.sobrenome && !p.nascimento ? 'perfil-nascimento' : 'perfil-nome').focus();
+  } catch (err) {
+    $('form-perfil').inert = false;
+    erroCampo('perfil-erro', err.message);
+  }
+}
+
+$('abrir-perfil').addEventListener('click', () => abrirPerfil());
+$('perfil-cancelar').addEventListener('click', () => $('dlg-perfil').close());
+$('perfil-nome').addEventListener('input', cabecalhoPerfil);
+$('perfil-sobrenome').addEventListener('input', cabecalhoPerfil);
+$('perfil-nascimento').addEventListener('input', mostrarIdade);
+$('perfil-bio').addEventListener('input', contarBio);
+$('form-perfil').addEventListener('submit', (e) => {
+  e.preventDefault();
+  enviando($('perfil-salvar'), 'Salvando…', 'perfil-erro', async () => {
+    const p = await api.salvarPerfil({
+      nome: $('perfil-nome').value, sobrenome: $('perfil-sobrenome').value, nascimento: $('perfil-nascimento').value,
+      bio: $('perfil-bio').value, exibirContato: $('perfil-contato').checked,
+    });
+    $('dlg-perfil').close();
+    toast(`Perfil salvo. Os apps da HDL já mostram você como ${p.nomeExibicao}.`);
+  });
+});
 
 // ------------------------------------------------------------ pessoas (administração)
 const PAPEIS = { owner: 'Proprietário', admin: 'Administrador', member: 'Membro', guest: 'Convidado' };
@@ -997,6 +1118,7 @@ for (const b of document.querySelectorAll('[data-filtro]')) {
     filtro = b.dataset.filtro;
     render();
     if (filtro === 'pessoas') atualizarPessoas();
+    if (VIEWS_EQUIPE.includes(filtro)) equipe.mostrar(filtro);
   });
 }
 $('busca').addEventListener('input', render);
@@ -1256,7 +1378,7 @@ async function carregar() {
   m.parar();
   // a tela de entrada fica por baixo da de carregamento, que some por cima dela
   bootTerminou = true;
-  atualizarEntrada();
+  mostrarConta(conta); // tela de entrada e, se for o caso, o pedido para completar o perfil
   const boot = $('boot');
   boot.classList.add('saindo');
   boot.addEventListener('transitionend', () => boot.remove(), { once: true });

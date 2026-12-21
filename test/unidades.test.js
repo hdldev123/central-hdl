@@ -7,11 +7,12 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { parseLatestYml, compareVersions, download, latestRelease, latestPackage } from '../lib/releases.js';
 import { parseRegistry, findInstalled, folderOf, chaveAumid, programaDoRegistro } from '../lib/windows.js';
-import { entrar, renovar, perfil, sair, cadastrar, mudancasDeEmail, avisarEmailMigrado } from '../lib/conta.js';
+import { entrar, renovar, perfil, sair, cadastrar, mudancasDeEmail, avisarEmailMigrado, idade, dadosDoPerfil, perfilDe, meuPerfil, salvarPerfil } from '../lib/conta.js';
 import { lerInstalado, instalarPacote, removerInstalado, recuperarTrocas, esperarAte } from '../lib/gerenciados.js';
 import { validateCatalog } from '../lib/catalog.js';
 import { createLog } from '../lib/log.js';
 import { appRestrito, temAcesso } from '../lib/acesso.js';
+import { chamadaDoMural, mural, TIPOS_ELOGIO } from '../lib/mural.js';
 
 test('latest.yml do electron-builder', () => {
   const yml = [
@@ -131,7 +132,7 @@ test('conta HDL: entrar, renovar, perfil e mensagens de erro', async () => {
 
   // perfil (account_status): só os campos usados, cor validada, situação e papel em português
   const p = await perfil(resposta(200, { id: 7, username: 'ana', displayName: 'Ana Lima', avatarColor: '#2f6f5e', status: 'active', hdlRole: 'admin', isAdmin: true }), cfg, 'a1');
-  assert.deepEqual(p, { id: 7, usuario: 'ana', nome: 'Ana Lima', cor: '#2f6f5e', situacao: 'ativa', papel: 'admin', admin: true, tags: [], regras: null });
+  assert.deepEqual(p, { id: 7, usuario: 'ana', nome: 'Ana Lima', perfilCompleto: true, cor: '#2f6f5e', situacao: 'ativa', papel: 'admin', admin: true, tags: [], regras: null });
   assert.ok(chamadas.some((c) => /\/rest\/v1\/rpc\/account_status$/.test(c.url)));
   assert.ok(chamadas.every((c) => c.init.headers.authorization === 'Bearer a1' || !/rpc/.test(c.url)));
   const pendente = await perfil(resposta(200, { id: 8, username: 'bia', avatarColor: 'red;background:url(x)', status: 'pending', hdlRole: null, isAdmin: false }), cfg, 'a1');
@@ -174,7 +175,7 @@ test('aviso de e-mail migrado: chama a função e normaliza a resposta', async (
 
 test('conta HDL: cadastro com convite', async () => {
   const cfg = { url: 'https://exemplo.supabase.co', chave: 'pub' };
-  const dados = { email: ' bia@hdl.com ', codigo: 'ABCD-EFGH-JKLM', usuario: 'Bia', nome: 'Bia Souza', senha: '12345678' };
+  const dados = { email: ' bia@hdl.com ', codigo: 'ABCD-EFGH-JKLM', usuario: 'Bia', nome: ' Bia ', sobrenome: 'Souza', senha: '12345678' };
   // responde conforme o caminho: check_signup e depois signup
   const servidor = (checagem, signup) => {
     const chamadas = [];
@@ -191,7 +192,7 @@ test('conta HDL: cadastro com convite', async () => {
   assert.equal(s.refreshToken, 'r');
   assert.deepEqual(ok.chamadas[0].corpo, { p_username: 'bia', p_code: 'ABCD-EFGH-JKLM', p_email: 'bia@hdl.com' });
   assert.equal(ok.chamadas[0].auth, undefined); // conferência antes de ter conta: sem token
-  assert.deepEqual(ok.chamadas[1].corpo.data, { username: 'bia', display_name: 'Bia Souza', registration_code: 'ABCD-EFGH-JKLM' });
+  assert.deepEqual(ok.chamadas[1].corpo.data, { username: 'bia', display_name: 'Bia Souza', first_name: 'Bia', last_name: 'Souza', registration_code: 'ABCD-EFGH-JKLM' });
 
   // o banco recusa o convite: a mensagem dele aparece e o cadastro nem é tentado
   const recusa = servidor([200, 'Convite inválido, vencido ou de outro e-mail. Peça um convite a um administrador da HDL.'], [500, {}]);
@@ -204,6 +205,7 @@ test('conta HDL: cadastro com convite', async () => {
   await assert.rejects(cadastrar(servidor([200, null], [200, { id: 'x', email: 'bia@hdl.com' }]).fetch, cfg, dados), /confirmado/);
   await assert.rejects(cadastrar(ok.fetch, cfg, { ...dados, senha: '123' }), /8 caracteres/);
   await assert.rejects(cadastrar(ok.fetch, cfg, { ...dados, codigo: ' ' }), /Preencha/);
+  await assert.rejects(cadastrar(ok.fetch, cfg, { ...dados, sobrenome: ' ' }), /Preencha/);
 });
 
 /** fetch que manda um pedaço e depois trava, como uma conexão que caiu; respeita o signal como o fetch real. */
@@ -492,4 +494,111 @@ test('migração de e-mail: valida e normaliza o lote', () => {
   const muitos = Array.from({ length: 201 }, (_, i) => ({ id: i + 1, email: `u${i}@b.co` }));
   assert.throws(() => mudancasDeEmail(muitos), /No máximo 200 trocas por vez\./);
   assert.equal(mudancasDeEmail(muitos.slice(0, 200)).length, 200);
+});
+
+test('perfil unificado: idade e validação do formulário', () => {
+  const hoje = new Date(2026, 11, 21); // 21/12/2026
+  assert.equal(idade('1990-12-21', hoje), 36);
+  assert.equal(idade('1990-12-22', hoje), 35); // aniversário amanhã
+  assert.equal(idade('2026-02-30', hoje), null); // data que não existe
+  assert.equal(idade('21/12/1990', hoje), null);
+
+  const base = { nome: ' Ana ', sobrenome: ' de Lima ', nascimento: '1990-05-10', bio: '  Cuida   das\nreuniões  ', exibirContato: true };
+  assert.deepEqual(dadosDoPerfil(base, hoje), {
+    firstName: 'Ana', lastName: 'de Lima', birthDate: '1990-05-10', bio: 'Cuida das reuniões', showContact: true,
+  });
+  assert.equal(dadosDoPerfil({ ...base, exibirContato: 'sim' }, hoje).showContact, false); // só true liga
+  assert.throws(() => dadosDoPerfil({ ...base, nome: ' ' }, hoje), /Informe o nome/);
+  assert.throws(() => dadosDoPerfil({ ...base, sobrenome: '' }, hoje), /sobrenome/);
+  assert.throws(() => dadosDoPerfil({ ...base, nascimento: '' }, hoje), /data de nascimento/);
+  assert.throws(() => dadosDoPerfil({ ...base, nascimento: '2020-01-01' }, hoje), /entre 14 e 120/);
+  assert.throws(() => dadosDoPerfil({ ...base, nascimento: '2027-01-01' }, hoje), /entre 14 e 120/);
+  assert.throws(() => dadosDoPerfil({ ...base, nome: 'A'.repeat(30), sobrenome: 'B'.repeat(34) }, hoje), /63 caracteres/);
+  // 100 caracteres contados como o banco (emoji = 1), e não 101
+  assert.equal(dadosDoPerfil({ ...base, bio: '😀'.repeat(100) }, hoje).bio.length, 200);
+  assert.throws(() => dadosDoPerfil({ ...base, bio: 'x'.repeat(101) }, hoje), /100 caracteres/);
+});
+
+test('perfil unificado: my_profile e update_my_profile', async () => {
+  const cfg = { url: 'https://exemplo.supabase.co', chave: 'pub' };
+  const chamadas = [];
+  const resposta = { id: 7, username: 'ana', firstName: 'Ana', lastName: 'Lima', displayName: 'Ana Lima', birthDate: '1990-05-10',
+    age: 36, email: 'ana@hdl.com', bio: 'Oi', showContact: false, complete: true, avatarColor: '#2f6f5e' };
+  const fetch = async (url, init) => {
+    chamadas.push({ url, corpo: init.body ? JSON.parse(init.body) : null, auth: init.headers.authorization });
+    return new Response(JSON.stringify(resposta), { status: 200 });
+  };
+  const esperado = { id: 7, usuario: 'ana', nome: 'Ana', sobrenome: 'Lima', nomeExibicao: 'Ana Lima', nascimento: '1990-05-10',
+    idade: 36, email: 'ana@hdl.com', bio: 'Oi', exibirContato: false, completo: true, cor: '#2f6f5e' };
+  assert.deepEqual(await meuPerfil(fetch, cfg, 'tok'), esperado);
+  assert.match(chamadas[0].url, /\/rest\/v1\/rpc\/my_profile$/);
+  assert.equal(chamadas[0].auth, 'Bearer tok');
+
+  await salvarPerfil(fetch, cfg, 'tok', { nome: 'Ana', sobrenome: 'Lima', nascimento: '1990-05-10', bio: 'Oi', exibirContato: false });
+  assert.match(chamadas[1].url, /\/rest\/v1\/rpc\/update_my_profile$/);
+  assert.deepEqual(chamadas[1].corpo, { p: { firstName: 'Ana', lastName: 'Lima', birthDate: '1990-05-10', bio: 'Oi', showContact: false } });
+  // formulário inválido nem chega ao servidor
+  await assert.rejects(salvarPerfil(fetch, cfg, 'tok', { nome: 'Ana' }), /sobrenome/);
+  assert.equal(chamadas.length, 2);
+
+  // conta de antes do perfil: sem nascimento, cor inválida descartada
+  const antigo = perfilDe({ id: 8, username: 'bia', firstName: 'Bia', lastName: '', displayName: 'Bia', birthDate: null, avatarColor: 'red', complete: false });
+  assert.equal(antigo.nascimento, '');
+  assert.equal(antigo.idade, null);
+  assert.equal(antigo.cor, null);
+  assert.equal(antigo.completo, false);
+  assert.throws(() => perfilDe(null), /inesperada/);
+});
+
+test('perfil: account_status diz se o perfil está completo; banco antigo não cobra', async () => {
+  const cfg = { url: 'https://exemplo.supabase.co', chave: 'pub' };
+  const resposta = (corpo) => async () => new Response(JSON.stringify(corpo), { status: 200 });
+  assert.equal((await perfil(resposta({ id: 1, username: 'ana', status: 'active', profileComplete: false }), cfg, 't')).perfilCompleto, false);
+  assert.equal((await perfil(resposta({ id: 1, username: 'ana', status: 'active', profileComplete: true }), cfg, 't')).perfilCompleto, true);
+  assert.equal((await perfil(resposta({ id: 1, username: 'ana', status: 'active' }), cfg, 't')).perfilCompleto, true);
+});
+
+test('Mural: só ações da lista, com argumentos conferidos', () => {
+  assert.deepEqual(chamadaDoMural('feed', {}), { rpc: 'mural_feed', args: { p_before: null, p_repo: null, p_author: null, p_limit: 30 } });
+  assert.deepEqual(chamadaDoMural('feed', { antes: '2026-12-21T10:00:00Z', repo: 'hdldev123/central-hdl', autor: '7' }).args,
+    { p_before: '2026-12-21T10:00:00.000Z', p_repo: 'hdldev123/central-hdl', p_author: 7, p_limit: 30 });
+  assert.deepEqual(chamadaDoMural('curtir', { id: 3, ligar: true }), { rpc: 'mural_like', args: { p_id: 3, p_on: true } });
+  assert.equal(chamadaDoMural('curtir', { id: 3, ligar: 'sim' }).args.p_on, false); // só true liga
+  assert.deepEqual(chamadaDoMural('comentar', { id: 3, texto: '  Boa!  ' }).args, { p_id: 3, p_body: 'Boa!' });
+  assert.deepEqual(chamadaDoMural('github', { pessoa: 2, login: '@ana-dev' }).args, { p_user: 2, p_login: 'ana-dev' });
+  assert.equal(chamadaDoMural('github', { pessoa: 2, login: '' }).args.p_login, null); // desliga
+  assert.equal(chamadaDoMural('repositorio', { repo: 'hdldev123/x', app: '', incluido: true }).args.p_app, null); // livre
+  assert.equal(TIPOS_ELOGIO.length, 4);
+
+  // ações fora da lista nunca viram RPC (nem nomes herdados de Object)
+  for (const acao of ['account_status', 'mural_ingest', 'constructor', 'toString', '', undefined]) {
+    assert.throws(() => chamadaDoMural(acao, {}), /desconhecida/);
+  }
+  assert.throws(() => chamadaDoMural('curtir', { id: true }), /Identificador/);
+  assert.throws(() => chamadaDoMural('curtir', { id: -1 }), /Identificador/);
+  assert.throws(() => chamadaDoMural('entrega', { id: '1 or 1=1' }), /Identificador/);
+  assert.throws(() => chamadaDoMural('pedirAcesso', { repo: '../segredo' }), /Repositório/);
+  assert.throws(() => chamadaDoMural('pedirAcesso', { repo: 'hdldev123/..' }), /Repositório/);
+  assert.throws(() => chamadaDoMural('elogiar', { id: 1, tipo: 'qualquer', ligar: true }), /elogio/);
+  assert.throws(() => chamadaDoMural('comentar', { id: 1, texto: ' ' }), /1 a 1000/);
+  assert.throws(() => chamadaDoMural('comentar', { id: 1, texto: 'x'.repeat(1001) }), /1 a 1000/);
+  assert.throws(() => chamadaDoMural('indicarPin', { id: 1, motivo: 'curto' }), /10 a 500/);
+  assert.throws(() => chamadaDoMural('repositorio', { repo: 'hdldev123/x', app: 'godmod' }), /App inválido/);
+  assert.throws(() => chamadaDoMural('github', { pessoa: 1, login: 'nome com espaço' }), /GitHub inválido/);
+  assert.throws(() => chamadaDoMural('feed', { antes: 'ontem' }), /Data inválida/);
+});
+
+test('Mural: chama a RPC certa com o token da pessoa', async () => {
+  const cfg = { url: 'https://exemplo.supabase.co', chave: 'pub' };
+  const chamadas = [];
+  const fetch = async (url, init) => {
+    chamadas.push({ url, corpo: JSON.parse(init.body), auth: init.headers.authorization });
+    return new Response(JSON.stringify({ posts: [] }), { status: 200 });
+  };
+  assert.deepEqual(await mural(fetch, cfg, 'tok', 'indicarPin', { id: 9, motivo: 'Resolveu o fechamento do mês.' }), { posts: [] });
+  assert.match(chamadas[0].url, /\/rest\/v1\/rpc\/mural_request_pin$/);
+  assert.deepEqual(chamadas[0].corpo, { p_id: 9, p_reason: 'Resolveu o fechamento do mês.' });
+  assert.equal(chamadas[0].auth, 'Bearer tok');
+  await assert.rejects(mural(fetch, cfg, 'tok', 'mural_ingest', {}), /desconhecida/);
+  assert.equal(chamadas.length, 1);
 });
