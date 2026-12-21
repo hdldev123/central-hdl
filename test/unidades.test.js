@@ -566,7 +566,10 @@ test('Mural: só ações da lista, com argumentos conferidos', () => {
   assert.equal(chamadaDoMural('curtir', { id: 3, ligar: 'sim' }).args.p_on, false); // só true liga
   assert.deepEqual(chamadaDoMural('comentar', { id: 3, texto: '  Boa!  ' }).args, { p_id: 3, p_body: 'Boa!' });
   assert.deepEqual(chamadaDoMural('github', { pessoa: 2, login: '@ana-dev' }).args, { p_user: 2, p_login: 'ana-dev' });
-  assert.equal(chamadaDoMural('github', { pessoa: 2, login: '' }).args.p_login, null); // desliga
+  assert.throws(() => chamadaDoMural('github', { pessoa: 2, login: '' }), /Informe/); // ligar exige a conta
+  assert.deepEqual(chamadaDoMural('desligarGithub', { login: '@conta-2' }), { rpc: 'mural_unlink_github', args: { p_login: 'conta-2' } });
+  assert.throws(() => chamadaDoMural('desligarGithub', { login: 'a b' }), /GitHub inválido/);
+  assert.throws(() => chamadaDoMural('desligarGithub', {}), /Informe/);
   assert.equal(chamadaDoMural('repositorio', { repo: 'hdldev123/x', app: '', incluido: true }).args.p_app, null); // livre
   assert.equal(TIPOS_ELOGIO.length, 4);
 
