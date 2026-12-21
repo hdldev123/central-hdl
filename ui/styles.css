@@ -588,7 +588,7 @@ dialog h2 { font-size: 24px; margin: 6px 0 10px; }
 .post-autor { display: inline-flex; align-items: center; gap: 10px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
 button.post-autor { cursor: pointer; }
 button.post-autor:hover b { color: var(--ciano-claro); }
-.post-autor > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.post-autor > span:last-child, .post-autor-txt { display: flex; flex-direction: column; min-width: 0; }
 .post-autor b { color: var(--texto-forte); font-weight: 600; font-size: 14px; }
 .post-autor small { color: var(--texto-3); font-size: 11px; }
 .avatar-p { width: 30px; height: 30px; font-size: 11px; }
@@ -691,3 +691,16 @@ button.post-autor:hover b { color: var(--ciano-claro); }
 .conta-github button:hover { background: var(--perigo-linha); color: var(--perigo); }
 .admin-lista > li.admin-solta { border-color: var(--ambar-linha); }
 .mural-admin .btn:disabled { opacity: .4; cursor: not-allowed; }
+/* Mural: autoria pelos commits (conta compartilhada) */
+.post-autor.varios .avatares { display: inline-flex; }
+.post-autor.varios .avatares .avatar + .avatar { margin-left: -9px; box-shadow: 0 0 0 2px var(--cartao); }
+.link-autor { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.link-autor:hover { color: var(--ciano-claro); }
+.avatar.equipe { background: var(--ciano-fundo); color: var(--ciano-claro); border: 1px solid var(--ciano-linha); font-family: var(--mono); font-size: 9px; letter-spacing: .04em; }
+.post-reivindicar { align-self: center; margin-left: 4px; font-size: 12px; }
+.post-reivindicado { align-self: center; margin-left: 4px; color: var(--ambar); font-size: 11px; }
+.autoria-opcoes { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.autoria-opcao { display: inline-flex; align-items: center; gap: 8px; color: var(--texto-2); font-size: 13px; cursor: pointer; }
+.admin-compartilhadas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.conta-github.compartilhada { border-color: var(--ambar-linha); background: transparent; color: var(--ambar); }
+.conta-github.conta-email { border-color: var(--linha-2); background: transparent; color: var(--texto-2); }
