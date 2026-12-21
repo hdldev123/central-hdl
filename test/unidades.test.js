@@ -570,6 +570,19 @@ test('Mural: só ações da lista, com argumentos conferidos', () => {
   assert.deepEqual(chamadaDoMural('desligarGithub', { login: '@conta-2' }), { rpc: 'mural_unlink_github', args: { p_login: 'conta-2' } });
   assert.throws(() => chamadaDoMural('desligarGithub', { login: 'a b' }), /GitHub inválido/);
   assert.throws(() => chamadaDoMural('desligarGithub', {}), /Informe/);
+  // autoria pelos commits
+  assert.deepEqual(chamadaDoMural('email', { pessoa: 3, email: ' Davy@Exemplo.com ' }), { rpc: 'mural_link_email', args: { p_user: 3, p_email: 'davy@exemplo.com' } });
+  assert.throws(() => chamadaDoMural('email', { pessoa: 3, email: 'sem-arroba' }), /E-mail inválido/);
+  assert.deepEqual(chamadaDoMural('desligarEmail', { email: 'davy@exemplo.com' }).args, { p_email: 'davy@exemplo.com' });
+  assert.deepEqual(chamadaDoMural('compartilhada', { conta: '@hdldev123', compartilhada: true }).args, { p_ident: 'hdldev123', p_shared: true });
+  assert.deepEqual(chamadaDoMural('compartilhada', { conta: 'hdl@exemplo.com' }).args, { p_ident: 'hdl@exemplo.com', p_shared: false });
+  assert.throws(() => chamadaDoMural('compartilhada', { conta: 'não vale' }), /GitHub ou um e-mail/);
+  assert.deepEqual(chamadaDoMural('reivindicar', { id: 9 }), { rpc: 'mural_claim_author', args: { p_id: 9 } });
+  assert.deepEqual(chamadaDoMural('decidirAutoria', { id: 4, aprovar: true }).args, { p_request: 4, p_approve: true });
+  assert.deepEqual(chamadaDoMural('definirAutores', { id: 9, pessoas: [2, '3', 2] }).args, { p_id: 9, p_users: [2, 3] });
+  assert.deepEqual(chamadaDoMural('definirAutores', { id: 9, pessoas: [] }).args.p_users, []); // volta à autoria pelos commits
+  assert.throws(() => chamadaDoMural('definirAutores', { id: 9, pessoas: [1, true] }), /Identificador/);
+  assert.throws(() => chamadaDoMural('definirAutores', { id: 9, pessoas: Array.from({ length: 11 }, (_, i) => i + 1) }), /10 autores/);
   assert.equal(chamadaDoMural('repositorio', { repo: 'hdldev123/x', app: '', incluido: true }).args.p_app, null); // livre
   assert.equal(TIPOS_ELOGIO.length, 4);
 

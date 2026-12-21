@@ -196,13 +196,60 @@ export function montarEquipe(deps) {
     return el;
   }
 
+  /**
+   * Quem construiu. O autor é quem escreveu os commits, não a conta que publicou: com a conta compartilhada
+   * (hdldev123), mostra "via @hdldev123". Release da conta compartilhada é da Equipe HDL.
+   */
   function autorDe(p) {
-    if (!p.author) {
-      return h('span', { class: 'post-autor' }, h('span', { class: 'avatar avatar-p sem-vinculo', 'aria-hidden': 'true' }, '?'),
-        h('span', {}, h('b', {}, `@${p.githubLogin}`), h('small', { class: 'mono' }, 'GitHub sem vínculo')));
+    const autores = p.authors ?? (p.author ? [p.author] : []);
+    const via = p.sharedAccount ? ` · via @${p.githubLogin}` : '';
+    if (p.team) {
+      return h('span', { class: 'post-autor' }, h('span', { class: 'avatar avatar-p equipe', 'aria-hidden': 'true' }, 'HDL'),
+        h('span', { class: 'post-autor-txt' }, h('b', {}, 'Equipe HDL'), h('small', { class: 'mono' }, `publicado por @${p.githubLogin}`)));
     }
-    return h('button', { type: 'button', class: 'post-autor', title: `Ver o perfil de ${p.author.displayName}`, onclick: () => abrirPerfilPublico(p.author.id) },
-      avatar(p.author, 'avatar-p'), h('span', {}, h('b', {}, p.author.displayName), h('small', { class: 'mono' }, `@${p.author.username}`)));
+    if (!autores.length) {
+      const guest = estado.feed?.me?.role === 'guest';
+      const reivindicacao = guest ? null : p.claimed
+        ? h('small', { class: 'post-reivindicado mono' }, 'reivindicação enviada')
+        : h('button', { type: 'button', class: 'link-btn post-reivindicar', title: 'Diga que foi você; um administrador confirma', onclick: (e) => reivindicar(p, e.currentTarget) }, 'Fui eu que construí');
+      return h('span', { class: 'post-autor' }, h('span', { class: 'avatar avatar-p sem-vinculo', 'aria-hidden': 'true' }, '?'),
+        p.sharedAccount
+          ? h('span', { class: 'post-autor-txt' }, h('b', {}, 'Autoria a definir'), h('small', { class: 'mono' }, `conta compartilhada @${p.githubLogin}`))
+          : h('span', { class: 'post-autor-txt' }, h('b', {}, `@${p.githubLogin}`), h('small', { class: 'mono' }, 'GitHub sem vínculo')),
+        reivindicacao);
+    }
+    if (autores.length === 1) {
+      const a = autores[0];
+      return h('button', { type: 'button', class: 'post-autor', title: `Ver o perfil de ${a.displayName}`, onclick: () => abrirPerfilPublico(a.id) },
+        avatar(a, 'avatar-p'), h('span', { class: 'post-autor-txt' }, h('b', {}, a.displayName), h('small', { class: 'mono' }, `@${a.username}${via}`)));
+    }
+    // a quatro (ou mais) mãos: todos levam o crédito
+    const nomes = autores.flatMap((a, i) => [
+      i === 0 ? null : i === autores.length - 1 ? ' e ' : ', ',
+      h('button', { type: 'button', class: 'link-autor', title: `Ver o perfil de ${a.displayName}`, onclick: () => abrirPerfilPublico(a.id) }, a.displayName),
+    ]);
+    return h('span', { class: 'post-autor varios' },
+      h('span', { class: 'avatares', 'aria-hidden': 'true' }, autores.slice(0, 3).map((a) => avatar(a, 'avatar-p'))),
+      h('span', { class: 'post-autor-txt' }, h('b', {}, nomes), h('small', { class: 'mono' }, `${autores.length} autores${via}`)));
+  }
+
+  async function reivindicar(p, botao) {
+    botao.disabled = true;
+    const r = await tentar(() => chamar('reivindicar', { id: p.id }));
+    if (!r) { botao.disabled = false; return; }
+    trocarPost(r);
+    toast('Reivindicação enviada. Um administrador da HDL confirma a autoria.');
+  }
+
+  async function salvarAutores(p, caixas, botao, automatica = false) {
+    botao.disabled = true;
+    const pessoas = automatica ? [] : caixas.filter((c) => c.checked).map((c) => Number(c.value));
+    const r = await tentar(() => chamar('definirAutores', { id: p.id, pessoas }));
+    botao.disabled = false;
+    if (!r) return;
+    estado.painel.delete(p.id);
+    trocarPost(r);
+    toast(automatica ? 'Autoria volta a vir dos commits.' : 'Autoria atualizada.');
   }
 
   function numeros(p) {
@@ -265,6 +312,21 @@ export function montarEquipe(deps) {
         h('p', {}, 'Indique como super entrega. Um administrador da HDL aprova o PIN.'), campo,
         h('div', { class: 'post-painel-acoes' }, h('button', { type: 'button', class: 'btn btn-sec btn-p', onclick: () => fecharPainel(p) }, 'Cancelar'), botao));
     }
+    if (qual === 'autoria') {
+      const atuais = new Set((p.authors ?? []).map((a) => a.id));
+      const caixas = (estado.pessoas ?? []).map((pe) => {
+        const c = h('input', { type: 'checkbox', value: String(pe.id) });
+        c.checked = atuais.has(pe.id);
+        return { c, pe };
+      });
+      const salvar = h('button', { type: 'button', class: 'btn btn-p', onclick: (e) => salvarAutores(p, caixas.map((x) => x.c), e.currentTarget) }, 'Salvar autores');
+      return h('div', { class: 'post-painel' },
+        h('p', {}, 'Quem construiu esta entrega? A autoria definida aqui vale no lugar da que vem dos commits.'),
+        h('div', { class: 'autoria-opcoes' }, caixas.map(({ c, pe }) => h('label', { class: 'autoria-opcao' }, c, avatar(pe, 'avatar-p'), pe.displayName))),
+        h('div', { class: 'post-painel-acoes' },
+          h('button', { type: 'button', class: 'btn btn-sec btn-p', onclick: (e) => salvarAutores(p, [], e.currentTarget, true) }, 'Usar a autoria dos commits'),
+          h('button', { type: 'button', class: 'btn btn-sec btn-p', onclick: () => fecharPainel(p) }, 'Cancelar'), salvar));
+    }
     if (qual === 'contexto') {
       const atual = estado.detalhes.get(p.id);
       const campo = h('textarea', { rows: '2', maxlength: '500', placeholder: 'Ex.: isso resolve o fechamento manual do fim do mês', 'aria-label': 'Contexto' });
@@ -310,6 +372,7 @@ export function montarEquipe(deps) {
       ICONE.pin(), h('span', {}, p.pinRequested ? 'Indicada' : 'Indicar PIN')));
     }
     if (admin) acoes.push(h('button', { type: 'button', class: 'acao', onclick: () => fixar(p, !p.pinned) }, ICONE.pin(), h('span', {}, p.pinned ? 'Desafixar' : 'Fixar')));
+    if (admin) acoes.push(h('button', { type: 'button', class: 'acao', 'aria-expanded': String(estado.painel.get(p.id) === 'autoria'), title: 'Definir quem construiu', onclick: () => alternarPainel(p, 'autoria') }, ICONE.lapis(), h('span', {}, 'Autoria')));
     if (p.mine) acoes.push(h('button', { type: 'button', class: 'acao', onclick: () => alternarPainel(p, 'contexto') }, ICONE.lapis(), h('span', {}, 'Contexto')));
     return h('footer', { class: 'post-acoes' }, acoes);
   }
@@ -485,7 +548,7 @@ export function montarEquipe(deps) {
   }
   async function recarregarAdmin(r) {
     estado.admin = r ?? await tentar(() => chamar('admin'));
-    const n = (estado.admin?.pinRequests?.length ?? 0) + (estado.admin?.accessRequests?.length ?? 0);
+    const n = (estado.admin?.pinRequests?.length ?? 0) + (estado.admin?.accessRequests?.length ?? 0) + (estado.admin?.authorClaims?.length ?? 0);
     if (estado.feed) estado.feed.adminPending = n;
     deps.aoPendencias(n);
   }
@@ -494,7 +557,7 @@ export function montarEquipe(deps) {
     if (!r) return;
     await recarregarAdmin(r);
     if (msg) toast(msg);
-    if (['decidirPin', 'repositorio', 'github', 'desligarGithub'].includes(acao)) await carregarFeed();
+    if (['decidirPin', 'repositorio', 'github', 'desligarGithub', 'email', 'desligarEmail', 'compartilhada', 'decidirAutoria'].includes(acao)) await carregarFeed();
     else desenhar();
   }
 
@@ -513,6 +576,15 @@ export function montarEquipe(deps) {
           h('button', { type: 'button', class: 'btn btn-sec btn-p', onclick: () => acaoAdmin('decidirPin', { id: r.id, aprovar: false }, 'Indicação recusada.') }, 'Recusar'),
           h('button', { type: 'button', class: 'btn btn-p', onclick: () => acaoAdmin('decidirPin', { id: r.id, aprovar: true }, 'PIN aprovado: a entrega está no topo do Mural.') }, 'Aprovar PIN')))))
       : h('p', { class: 'post-nota' }, 'Nenhuma indicação aguardando.'));
+
+    blocos.push(h('h3', {}, 'Reivindicações de autoria'), (a.authorClaims ?? []).length
+      ? h('ul', { class: 'admin-lista' }, a.authorClaims.map((r) => h('li', {},
+        h('div', { class: 'admin-txt' }, h('b', {}, r.post.title),
+          h('small', {}, `${r.person.displayName} diz que construiu · ${nomeRepo(r.post.repo)} · publicado por @${r.post.githubLogin}`)),
+        h('div', { class: 'admin-botoes' },
+          h('button', { type: 'button', class: 'btn btn-sec btn-p', onclick: () => acaoAdmin('decidirAutoria', { id: r.id, aprovar: false }, 'Reivindicação recusada.') }, 'Recusar'),
+          h('button', { type: 'button', class: 'btn btn-p', onclick: () => acaoAdmin('decidirAutoria', { id: r.id, aprovar: true }, `Autoria confirmada: ${r.person.displayName}.`) }, 'Confirmar autoria')))))
+      : h('p', { class: 'post-nota' }, 'Nenhuma reivindicação aguardando.'));
 
     blocos.push(h('h3', {}, 'Pedidos de acesso'), a.accessRequests.length
       ? h('ul', { class: 'admin-lista' }, a.accessRequests.map((r) => h('li', {},
@@ -538,35 +610,64 @@ export function montarEquipe(deps) {
           h('span', {}, h('b', { class: 'mono' }, r.repo), h('small', {}, `${r.posts} ${r.posts === 1 ? 'entrega' : 'entregas'}${r.included ? '' : ' · fora do Mural'}`))), app);
       })) : h('p', { class: 'post-nota' }, 'Nenhum repositório ainda. Configure o webhook do GitHub (docs/mural.md).'));
 
-    // contas que já fizeram entregas mas ainda não são de ninguém: liga com um clique
-    blocos.push(h('h3', {}, 'Pessoas e GitHub'),
-      h('p', { class: 'post-nota' }, 'Uma pessoa pode ter várias contas do GitHub. As entregas de todas elas aparecem no perfil dela.'));
-    if (a.unlinked.length) {
-      blocos.push(h('ul', { class: 'admin-lista' }, a.unlinked.map((u) => {
-        const pessoa = h('select', { 'aria-label': `Pessoa da conta @${u.login}` }, h('option', { value: '' }, 'Ligar a…'),
-          a.people.map((p) => h('option', { value: String(p.id) }, p.displayName)));
-        const ligar = h('button', { type: 'button', class: 'btn btn-p', disabled: true,
-          onclick: () => acaoAdmin('github', { pessoa: pessoa.value, login: u.login }, `@${u.login} ligado a ${pessoa.selectedOptions[0].textContent}.`) }, 'Ligar');
-        pessoa.addEventListener('change', () => { ligar.disabled = !pessoa.value; });
-        return h('li', { class: 'admin-solta' },
-          h('div', { class: 'admin-txt' }, h('b', { class: 'mono' }, `@${u.login}`), h('small', {}, `${u.posts} ${u.posts === 1 ? 'entrega' : 'entregas'} sem pessoa`)),
-          h('div', { class: 'admin-botoes' }, pessoa, ligar));
-      })));
-    }
+    // Pessoas, contas do GitHub e e-mails de commit. O autor de uma entrega é quem escreveu os commits
+    // (o e-mail do Git), mesmo quando quem publica é a conta compartilhada.
+    blocos.push(h('h3', {}, 'Pessoas, GitHub e e-mails de commit'),
+      h('p', { class: 'post-nota' }, 'Quem constrói é identificado pelo e-mail dos commits, mesmo quando a publicação sai pela conta compartilhada. Uma pessoa pode ter várias contas e vários e-mails.'));
+
+    const compartilhadas = a.shared ?? [];
+    blocos.push(h('div', { class: 'admin-compartilhadas' },
+      h('span', { class: 'post-nota' }, 'Contas compartilhadas (nunca são autoras):'),
+      compartilhadas.length
+        ? h('ul', { class: 'contas-github' }, compartilhadas.map((c) => h('li', { class: 'conta-github compartilhada mono' }, c.includes('@') ? c : `@${c}`,
+          h('button', { type: 'button', 'aria-label': `Desmarcar ${c}`, title: 'Deixar de ser compartilhada',
+            onclick: () => { if (confirm(`${c} deixa de ser compartilhada e volta a poder ser autora. Continuar?`)) acaoAdmin('compartilhada', { conta: c, compartilhada: false }, `${c} não é mais compartilhada.`); } }, '×'))))
+        : h('small', { class: 'post-nota' }, 'nenhuma')));
+
+    const seletorPessoa = (rotulo) => h('select', { 'aria-label': rotulo }, h('option', { value: '' }, 'Ligar a…'),
+      a.people.map((p) => h('option', { value: String(p.id) }, p.displayName)));
+    const linhaSolta = ({ titulo, detalhe, acao, args, marcar }) => {
+      const pessoa = seletorPessoa(`Pessoa de ${titulo}`);
+      const ligar = h('button', { type: 'button', class: 'btn btn-p', disabled: true,
+        onclick: () => acaoAdmin(acao, { ...args, pessoa: pessoa.value }, `${titulo} ligado a ${pessoa.selectedOptions[0].textContent}.`) }, 'Ligar');
+      pessoa.addEventListener('change', () => { ligar.disabled = !pessoa.value; });
+      return h('li', { class: 'admin-solta' },
+        h('div', { class: 'admin-txt' }, h('b', { class: 'mono' }, titulo), h('small', {}, detalhe)),
+        h('div', { class: 'admin-botoes' }, pessoa, ligar,
+          h('button', { type: 'button', class: 'btn btn-sec btn-p', title: 'Conta usada por várias pessoas: nunca é autora',
+            onclick: () => acaoAdmin('compartilhada', { conta: marcar, compartilhada: true }, `${titulo} marcada como compartilhada.`) }, 'É compartilhada')));
+    };
+    const soltas = [
+      ...(a.unlinkedEmails ?? []).map((u) => linhaSolta({ titulo: u.email, detalhe: `${u.name ? `${u.name} · ` : ''}${u.commits} ${u.commits === 1 ? 'commit' : 'commits'} sem pessoa`, acao: 'email', args: { email: u.email }, marcar: u.email })),
+      ...a.unlinked.map((u) => linhaSolta({ titulo: `@${u.login}`, detalhe: `${u.posts} ${u.posts === 1 ? 'entrega' : 'entregas'} sem pessoa`, acao: 'github', args: { login: u.login }, marcar: u.login })),
+    ];
+    if (soltas.length) blocos.push(h('ul', { class: 'admin-lista' }, soltas));
+
     blocos.push(h('ul', { class: 'admin-lista' }, a.people.map((p) => {
       const logins = p.githubLogins ?? (p.githubLogin ? [p.githubLogin] : []);
-      const campo = h('input', { class: 'mono', placeholder: logins.length ? 'outra conta' : 'usuário do GitHub', 'aria-label': `Adicionar conta do GitHub de ${p.displayName}`, maxlength: '40' });
-      const login = () => campo.value.trim().replace(/^@/, '');
+      const emails = p.commitEmails ?? [];
+      const campo = h('input', { class: 'mono', placeholder: 'conta do GitHub ou e-mail de commit', 'aria-label': `Adicionar conta ou e-mail de ${p.displayName}`, maxlength: '254' });
+      const valor = () => campo.value.trim().replace(/^@/, '');
+      const etiqueta = (texto, classe, desligar, aviso) => h('li', { class: `conta-github ${classe} mono` }, texto,
+        h('button', { type: 'button', 'aria-label': `Desligar ${texto}`, title: 'Desligar',
+          onclick: () => { if (confirm(aviso)) desligar(); } }, '×'));
+      const etiquetas = [
+        ...logins.map((l) => etiqueta(`@${l}`, '', () => acaoAdmin('desligarGithub', { login: l }, `@${l} desligado.`),
+          `Desligar @${l} de ${p.displayName}? As entregas dessa conta voltam a ficar sem pessoa.`)),
+        ...emails.map((e) => etiqueta(e, 'conta-email', () => acaoAdmin('desligarEmail', { email: e }, `${e} desligado.`),
+          `Desligar ${e} de ${p.displayName}? Os commits com esse e-mail voltam a ficar sem pessoa.`)),
+      ];
       return h('li', {},
         h('span', { class: 'admin-pessoa' }, avatar(p, 'avatar-p'), h('b', {}, p.displayName)),
         h('div', { class: 'admin-contas' },
-          logins.length
-            ? h('ul', { class: 'contas-github', 'aria-label': `Contas do GitHub de ${p.displayName}` }, logins.map((l) => h('li', { class: 'conta-github mono' }, `@${l}`,
-              h('button', { type: 'button', 'aria-label': `Desligar @${l}`, title: 'Desligar esta conta',
-                onclick: () => { if (confirm(`Desligar @${l} de ${p.displayName}? As entregas dessa conta voltam a ficar sem pessoa.`)) acaoAdmin('desligarGithub', { login: l }, `@${l} desligado.`); } }, '×'))))
-            : h('small', { class: 'post-nota' }, 'Nenhuma conta ligada'),
-          h('form', { class: 'admin-github', onsubmit: (e) => { e.preventDefault(); if (login()) acaoAdmin('github', { pessoa: p.id, login: login() }, `@${login()} ligado a ${p.displayName}.`); } },
-            campo, h('button', { type: 'submit', class: 'btn btn-sec btn-p' }, 'Adicionar'))));
+          etiquetas.length ? h('ul', { class: 'contas-github', 'aria-label': `Contas e e-mails de ${p.displayName}` }, etiquetas) : h('small', { class: 'post-nota' }, 'Nada ligado'),
+          h('form', { class: 'admin-github', onsubmit: (e) => {
+            e.preventDefault();
+            const v = valor();
+            if (!v) return;
+            if (v.includes('@')) acaoAdmin('email', { pessoa: p.id, email: v }, `${v.toLowerCase()} ligado a ${p.displayName}.`);
+            else acaoAdmin('github', { pessoa: p.id, login: v }, `@${v} ligado a ${p.displayName}.`);
+          } }, campo, h('button', { type: 'submit', class: 'btn btn-sec btn-p' }, 'Adicionar'))));
     })));
 
     return h('section', { class: 'mural-admin', 'aria-label': 'Administrar Mural' }, blocos);
