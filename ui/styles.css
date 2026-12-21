@@ -670,7 +670,7 @@ button.post-autor:hover b { color: var(--ciano-claro); }
 .mural-admin h3 { margin: 8px 0 0; font-size: 15px; color: var(--texto-forte); }
 .mural-admin h3:first-child { margin-top: 0; }
 .admin-lista { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
-.admin-lista li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 10px 12px; border: 1px solid var(--linha-suave); border-radius: 10px; background: var(--cartao-2); }
+.admin-lista > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 10px 12px; border: 1px solid var(--linha-suave); border-radius: 10px; background: var(--cartao-2); }
 .admin-txt { display: flex; flex-direction: column; gap: 2px; flex: 1 1 280px; min-width: 0; }
 .admin-txt b { color: var(--texto-forte); font-weight: 600; }
 .admin-txt small { color: var(--texto-3); font-size: 12px; }
@@ -683,3 +683,11 @@ button.post-autor:hover b { color: var(--ciano-claro); }
 .admin-github { display: flex; gap: 8px; }
 .admin-github input { height: 36px; width: 180px; padding: 0 10px; border: 1px solid var(--linha); border-radius: 8px; background: var(--cartao); color: var(--texto); font-size: 13px; outline: none; }
 .admin-github input:focus { border-color: var(--ciano); }
+/* Mural › Pessoas e GitHub: várias contas por pessoa */
+.admin-contas { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 12px; flex: 1 1 320px; }
+.contas-github { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+.conta-github { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 4px 0 10px; border: 1px solid var(--ciano-linha); border-radius: 999px; background: var(--ciano-fundo); color: var(--ciano-claro); font-size: 12px; }
+.conta-github button { width: 20px; height: 20px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--texto-3); font-size: 14px; line-height: 1; }
+.conta-github button:hover { background: var(--perigo-linha); color: var(--perigo); }
+.admin-lista > li.admin-solta { border-color: var(--ambar-linha); }
+.mural-admin .btn:disabled { opacity: .4; cursor: not-allowed; }

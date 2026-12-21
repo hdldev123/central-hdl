@@ -35,7 +35,7 @@ O merge de um PR também chega como push, mas esses commits são ignorados, porq
 Em **Mural › Administrar Mural**:
 
 1. **Repositórios:** cada repositório aparece aqui na primeira entrega que o GitHub enviar, fora do Mural. Marque para incluir e escolha o app que libera o acesso, ou deixe "Livre".
-2. **Pessoas e GitHub:** ligue cada pessoa ao usuário dela no GitHub. As entregas de um login sem vínculo aparecem como "@login · GitHub sem vínculo". Ligar depois atribui também as entregas antigas.
+2. **Pessoas e GitHub:** ligue cada pessoa às contas dela no GitHub. **Uma pessoa pode ter várias contas** (por exemplo, a pessoal e a da empresa): adicione cada uma, e as entregas de todas aparecem no perfil dela. Cada conta pertence a uma pessoa só. As contas que já fizeram entregas e não são de ninguém aparecem no topo da lista, com um seletor **"Ligar a…"**; até lá, as entregas delas mostram "@login · GitHub sem vínculo". Ligar depois atribui também as entregas antigas, e o **×** numa conta a desliga.
 3. **Indicações de PIN** e **Pedidos de acesso:** aprove ou recuse. Conceder acesso dá a tag do app, que também libera o app no catálogo da Central.
 
 ## Ligar em produção
