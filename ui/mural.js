@@ -162,11 +162,14 @@ export function montarEquipe(deps) {
     trocarPost(r);
     toast('Indicação enviada. Um administrador da HDL vai avaliar.');
   }
-  async function fixar(p, ligar) {
-    const motivo = ligar ? prompt('Qual problema esta super entrega resolveu? (aparece no Mural)', p.pinReason ?? '') : null;
-    if (ligar && motivo === null) return;
+  // O motivo vem do painel "fixar" do cartão: o Electron não tem window.prompt() (devolve nada e o PIN nunca saía).
+  async function fixar(p, ligar, motivo = null, botao = null) {
+    if (!ligar && !confirm('Tirar o PIN desta entrega? Ela sai do topo do Mural e da vitrine do autor.')) return;
+    if (botao) botao.disabled = true;
     const r = await tentar(() => chamar('fixar', { id: p.id, ligar, motivo }));
+    if (botao) botao.disabled = false;
     if (!r) return;
+    estado.painel.delete(p.id);
     toast(ligar ? 'Entrega fixada como super entrega por 7 dias.' : 'PIN removido.');
     if (estado.view === 'mural') await carregarFeed();
     else trocarPost(r);
@@ -312,6 +315,14 @@ export function montarEquipe(deps) {
         h('p', {}, 'Indique como super entrega. Um administrador da HDL aprova o PIN.'), campo,
         h('div', { class: 'post-painel-acoes' }, h('button', { type: 'button', class: 'btn btn-sec btn-p', onclick: () => fecharPainel(p) }, 'Cancelar'), botao));
     }
+    if (qual === 'fixar') {
+      const campo = h('textarea', { rows: '2', maxlength: '500', placeholder: 'Qual problema grande esta entrega resolveu? (aparece no Mural)', 'aria-label': 'Motivo do PIN' });
+      campo.value = p.pinReason ?? '';
+      const botao = h('button', { type: 'submit', class: 'btn btn-p' }, 'Fixar por 7 dias');
+      return h('form', { class: 'post-painel', onsubmit: (e) => { e.preventDefault(); fixar(p, true, campo.value.trim() || null, botao); } },
+        h('p', {}, 'Fixar como super entrega: fica 7 dias no topo do Mural e para sempre na vitrine do autor.'), campo,
+        h('div', { class: 'post-painel-acoes' }, h('button', { type: 'button', class: 'btn btn-sec btn-p', onclick: () => fecharPainel(p) }, 'Cancelar'), botao));
+    }
     if (qual === 'autoria') {
       const atuais = new Set((p.authors ?? []).map((a) => a.id));
       const caixas = (estado.pessoas ?? []).map((pe) => {
@@ -371,7 +382,12 @@ export function montarEquipe(deps) {
         title: p.pinRequested ? 'Você já indicou esta entrega' : 'Indicar como super entrega', onclick: () => alternarPainel(p, 'pin') },
       ICONE.pin(), h('span', {}, p.pinRequested ? 'Indicada' : 'Indicar PIN')));
     }
-    if (admin) acoes.push(h('button', { type: 'button', class: 'acao', onclick: () => fixar(p, !p.pinned) }, ICONE.pin(), h('span', {}, p.pinned ? 'Desafixar' : 'Fixar')));
+    if (admin) {
+      acoes.push(p.pinned
+        ? h('button', { type: 'button', class: 'acao', onclick: () => fixar(p, false) }, ICONE.pin(), h('span', {}, 'Desafixar'))
+        : h('button', { type: 'button', class: 'acao', 'aria-expanded': String(estado.painel.get(p.id) === 'fixar'), title: 'Fixar como super entrega',
+          onclick: () => alternarPainel(p, 'fixar') }, ICONE.pin(), h('span', {}, 'Fixar')));
+    }
     if (admin) acoes.push(h('button', { type: 'button', class: 'acao', 'aria-expanded': String(estado.painel.get(p.id) === 'autoria'), title: 'Definir quem construiu', onclick: () => alternarPainel(p, 'autoria') }, ICONE.lapis(), h('span', {}, 'Autoria')));
     if (p.mine) acoes.push(h('button', { type: 'button', class: 'acao', onclick: () => alternarPainel(p, 'contexto') }, ICONE.lapis(), h('span', {}, 'Contexto')));
     return h('footer', { class: 'post-acoes' }, acoes);
