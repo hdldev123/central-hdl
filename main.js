@@ -17,6 +17,7 @@ import { validateCatalog } from './lib/catalog.js';
 import { appRestrito, temAcesso } from './lib/acesso.js';
 import { createLog } from './lib/log.js';
 import { entrar, renovar, sair, perfil, cadastrar, rpc, mudancasDeEmail, avisarEmailMigrado, meuPerfil, salvarPerfil } from './lib/conta.js';
+import { mural } from './lib/mural.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ICON = path.join(HERE, 'icone.png');
@@ -770,6 +771,13 @@ handle('salvar-perfil', async (dados) => {
   log.info(`conta: ${sessao?.perfil?.usuario ?? '?'} atualizou o perfil`);
   await atualizarPerfil().catch(() => {}); // nome do cartão da conta e "perfil completo"
   return p;
+});
+// Mural HDL: a ação vem de uma lista fechada (lib/mural.js); quem libera ou nega é o banco
+handle('mural', async (acao, args) => {
+  const r = await comToken((t) => mural(net.fetch, SUPABASE, t, String(acao ?? ''), args));
+  // ao conceder um acesso, a tag nova também libera o app no catálogo
+  if (acao === 'decidirAcesso' || acao === 'pedirAcesso') atualizarPerfil().catch(() => {});
+  return r;
 });
 // administração: o banco confere de novo (proprietário ou administrador da organização HDL)
 const APP_RE = /^[a-z0-9][a-z0-9-]{1,31}$/;

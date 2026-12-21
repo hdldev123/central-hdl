@@ -123,6 +123,18 @@
         </button>
       </div>
 
+      <div id="secao-equipe" class="secao" hidden>
+        <span class="rotulo mono">EQUIPE</span>
+        <button type="button" class="nav" data-filtro="mural">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/></svg>
+          <span>Mural</span><small id="n-mural" class="selo mono" hidden></small>
+        </button>
+        <button type="button" class="nav" data-filtro="perfis">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.5a5 5 0 0 1 5.5 5"/></svg>
+          <span>Perfis</span>
+        </button>
+      </div>
+
       <div id="secao-admin" class="secao" hidden>
         <span class="rotulo mono">ADMINISTRAÇÃO</span>
         <button type="button" class="nav" data-filtro="pessoas">
@@ -188,6 +200,8 @@
         <h2 class="mono rotulo">APLICATIVOS</h2>
         <div id="lista" class="grade"></div>
       </section>
+
+      <section id="equipe" class="equipe" aria-label="Equipe" hidden></section>
 
       <section id="pessoas" class="pessoas" aria-label="Pessoas" hidden>
         <div class="subabas" role="tablist" aria-label="Administração">
