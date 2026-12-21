@@ -16,7 +16,7 @@ import { pastaApps, lerInstalado, instalarPacote, removerInstalado, recuperarTro
 import { validateCatalog } from './lib/catalog.js';
 import { appRestrito, temAcesso } from './lib/acesso.js';
 import { createLog } from './lib/log.js';
-import { entrar, renovar, sair, perfil, cadastrar, rpc, mudancasDeEmail, avisarEmailMigrado } from './lib/conta.js';
+import { entrar, renovar, sair, perfil, cadastrar, rpc, mudancasDeEmail, avisarEmailMigrado, meuPerfil, salvarPerfil } from './lib/conta.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ICON = path.join(HERE, 'icone.png');
@@ -31,6 +31,9 @@ const APPS = pastaApps(); // apps instalados pela própria Central
 
 app.setName('Central HDL');
 app.setAppUserModelId('br.hdl.central');
+// desenvolvimento apontado para outro Supabase (HDL_SUPABASE_URL): pasta de dados própria, para não
+// misturar sessão e cache com a Central instalada (e poder abrir as duas juntas)
+if (!app.isPackaged && process.env.HDL_SUPABASE_URL) app.setPath('userData', `${app.getPath('userData')}-dev`);
 if (!app.requestSingleInstanceLock()) {
   app.quit();
   process.exit(0);
@@ -68,10 +71,14 @@ function applyLoginItem(cfg) {
 // ------------------------------------------------------------ conta HDL
 // O mesmo Supabase do Prosa: quem tem conta no Prosa entra com o mesmo e-mail e senha.
 // A chave publicável é pública por natureza; quem protege os dados são as regras do banco.
-const SUPABASE = {
-  url: 'https://uydadfhfqfeapnktwsus.supabase.co',
-  chave: 'sb_publishable_ed1TW-T8r7Gx5cWkY89R4w_2nWGSk7g',
-};
+// Só em desenvolvimento (npm start): HDL_SUPABASE_URL e HDL_SUPABASE_ANON apontam para outro Supabase,
+// como o local do Prosa. A Central instalada ignora essas variáveis.
+const SUPABASE = !app.isPackaged && process.env.HDL_SUPABASE_URL && process.env.HDL_SUPABASE_ANON
+  ? { url: process.env.HDL_SUPABASE_URL.replace(/\/+$/, ''), chave: process.env.HDL_SUPABASE_ANON }
+  : {
+    url: 'https://uydadfhfqfeapnktwsus.supabase.co',
+    chave: 'sb_publishable_ed1TW-T8r7Gx5cWkY89R4w_2nWGSk7g',
+  };
 const CONTA_FILE = () => path.join(app.getPath('userData'), 'conta.bin');
 const RENOVAR_ANTES_MS = 5 * 60 * 1000;
 const TENTAR_DE_NOVO_MS = 60 * 1000;
@@ -750,9 +757,20 @@ handle('entrar', (email, senha) => entrarConta(String(email ?? ''), String(senha
 handle('sair-conta', () => sairConta());
 handle('cadastrar', (dados) => cadastrarConta({
   email: String(dados?.email ?? ''), codigo: String(dados?.codigo ?? ''), usuario: String(dados?.usuario ?? ''),
-  nome: String(dados?.nome ?? ''), senha: String(dados?.senha ?? ''),
+  nome: String(dados?.nome ?? ''), sobrenome: String(dados?.sobrenome ?? ''), senha: String(dados?.senha ?? ''),
 }));
 handle('verificar-conta', () => atualizarPerfil());
+// perfil unificado: a própria pessoa lê e edita; o nome novo vale na hora para a Central e para os apps
+handle('meu-perfil', () => comToken((t) => meuPerfil(net.fetch, SUPABASE, t)));
+handle('salvar-perfil', async (dados) => {
+  const p = await comToken((t) => salvarPerfil(net.fetch, SUPABASE, t, {
+    nome: String(dados?.nome ?? ''), sobrenome: String(dados?.sobrenome ?? ''), nascimento: String(dados?.nascimento ?? ''),
+    bio: String(dados?.bio ?? ''), exibirContato: dados?.exibirContato === true,
+  }));
+  log.info(`conta: ${sessao?.perfil?.usuario ?? '?'} atualizou o perfil`);
+  await atualizarPerfil().catch(() => {}); // nome do cartão da conta e "perfil completo"
+  return p;
+});
 // administração: o banco confere de novo (proprietário ou administrador da organização HDL)
 const APP_RE = /^[a-z0-9][a-z0-9-]{1,31}$/;
 const PAPEIS = ['owner', 'admin', 'member', 'guest'];

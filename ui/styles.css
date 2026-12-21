@@ -262,6 +262,18 @@ svg { flex: none; }
 .conta-txt small { font-size: 11px; color: var(--texto-3); }
 .conta-txt small.ambar { color: var(--ambar); }
 .conta-card .icone-btn { width: 32px; height: 32px; }
+.conta-perfil { align-items: flex-start; padding: 2px 4px; margin: -2px -4px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.conta-perfil:hover b { color: var(--ciano-claro); }
+.dlg-perfil { width: min(560px, calc(100vw - 32px)); }
+.perfil-cab { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+.perfil-avatar { width: 44px; height: 44px; font-size: 15px; }
+.perfil-id { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.perfil-id b { font-weight: 600; color: var(--texto-forte); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.perfil-id small { font-size: 12px; color: var(--texto-3); }
+.campo input[readonly] { color: var(--texto-3); }
+.campo textarea { padding: 10px 14px; border: 1px solid var(--linha); border-radius: 10px; background: var(--cartao); color: var(--texto); font: inherit; outline: none; resize: none; }
+.campo textarea:focus { border-color: var(--ciano); }
+.campo small.ambar { color: var(--ambar); }
 
 /* ---------------------------------------------------------------- tela de entrada */
 .entrada {
