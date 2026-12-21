@@ -704,3 +704,14 @@ button.post-autor:hover b { color: var(--ciano-claro); }
 .admin-compartilhadas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .conta-github.compartilhada { border-color: var(--ambar-linha); background: transparent; color: var(--ambar); }
 .conta-github.conta-email { border-color: var(--linha-2); background: transparent; color: var(--texto-2); }
+/* Mural: notas de versão e descrições em Markdown leve, e o resumo no card fechado */
+.post-corpo.md { white-space: normal; display: flex; flex-direction: column; gap: 8px; line-height: 1.55; }
+.post-corpo.md p, .post-corpo.md ul, .post-corpo.md ol { margin: 0; }
+.post-corpo.md ul, .post-corpo.md ol { padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.post-corpo.md .md-titulo { margin: 6px 0 0; font-family: var(--display); font-size: 15px; font-weight: 600; color: var(--texto-forte); }
+.post-corpo.md b { color: var(--texto); }
+.post-corpo.md code { padding: 1px 5px; border-radius: 4px; background: var(--cartao-2); font-family: var(--mono); font-size: 12px; }
+.post-corpo.md a { color: var(--ciano); }
+.post-resumo { margin: -2px 0 0; padding: 0; border: 0; background: none; color: var(--texto-2); font: inherit; font-size: 14px; line-height: 1.5; text-align: left; cursor: pointer; }
+.post-resumo:hover { color: var(--texto); }
+.post-ler-mais { color: var(--ciano); white-space: nowrap; }

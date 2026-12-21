@@ -10,8 +10,11 @@
 //   escrita nele (ex.: hdldev123, davydsonmr1): usa a primeira logada no gh que puder.
 // - Cria a release antes do electron-builder: sozinho ele às vezes tenta criá-la
 //   duas vezes em paralelo na primeira publicação e uma das tentativas falha.
+// - Exige as notas da versão em notas/<versão>.md (ver scripts/notas.mjs): viram o nome e o texto
+//   da release no GitHub e do card dela no Mural da Central.
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import { lerNotas } from './notas.mjs';
 
 const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 const { owner, repo } = pkg.build.publish.find((p) => p.provider === 'github');
@@ -21,6 +24,13 @@ const falhar = (msg) => {
   console.error(`\nPublicação cancelada: ${msg}\n`);
   process.exit(1);
 };
+
+let notas;
+try {
+  notas = lerNotas(pkg.version, { nomeApp: pkg.productName ?? pkg.name });
+} catch (err) {
+  falhar(err.message);
+}
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 
 let commit = null;
@@ -74,15 +84,16 @@ const github = (caminho, init = {}) => fetch(`https://api.github.com/repos/${own
 
 const existente = await github(`/releases/tags/${tag}`);
 if (existente.ok) {
-  const { assets = [] } = await existente.json();
+  const { id, assets = [] } = await existente.json();
   if (assets.some((a) => a.name === 'latest.yml')) {
     falhar(`a versão ${pkg.version} já foi publicada em ${owner}/${repo}. Suba a versão: npm version patch --no-git-tag-version`);
   }
   console.log(`release ${tag} já existe sem o latest.yml (publicação interrompida): os arquivos serão enviados de novo`);
+  await github(`/releases/${id}`, { method: 'PATCH', body: JSON.stringify({ name: notas.nome, body: notas.corpo }) });
 } else {
   const res = await github('/releases', {
     method: 'POST',
-    body: JSON.stringify({ tag_name: tag, name: pkg.version, ...(commit && { target_commitish: commit }) }),
+    body: JSON.stringify({ tag_name: tag, name: notas.nome, body: notas.corpo, ...(commit && { target_commitish: commit }) }),
   });
   if (res.ok) console.log(`release ${tag} criada em ${owner}/${repo}${commit ? ` no commit ${commit.slice(0, 7)}` : ''}`);
   else if (res.status === 422) console.log(`release ${tag} já existe em ${owner}/${repo} (rascunho?): os arquivos serão substituídos`);
