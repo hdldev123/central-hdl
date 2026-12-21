@@ -264,13 +264,69 @@ export function montarEquipe(deps) {
     return partes.length ? h('div', { class: 'post-numeros mono' }, partes) : null;
   }
 
+  // ---------------------------------------------------------------- Markdown leve
+  // Notas de versão e descrições de PR: títulos, listas, parágrafos, **negrito**, `código` e links do
+  // GitHub. Tudo vira nó de texto (nunca innerHTML); link para fora do GitHub fica só o texto.
+  function emLinha(texto) {
+    const partes = [];
+    const re = /\*\*([^*]+)\*\*|`([^`]+)`|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g;
+    let i = 0;
+    for (let m = re.exec(texto); m; m = re.exec(texto)) {
+      if (m.index > i) partes.push(texto.slice(i, m.index));
+      if (m[1]) partes.push(h('b', {}, m[1]));
+      else if (m[2]) partes.push(h('code', {}, m[2]));
+      else partes.push(m[4].startsWith('https://github.com/') ? h('a', { href: m[4], target: '_blank', rel: 'noopener' }, m[3]) : m[3]);
+      i = re.lastIndex;
+    }
+    if (i < texto.length) partes.push(texto.slice(i));
+    return partes;
+  }
+
+  function markdown(texto) {
+    const blocos = [];
+    let lista = null;
+    let paragrafo = null;
+    const linhas = String(texto ?? '').replace(/\r\n?/g, '\n').replace(/<!--[\s\S]*?-->/g, '').split('\n');
+    for (const bruta of linhas) {
+      const linha = bruta.trimEnd();
+      const item = /^\s*(?:[-*+]|(\d+)[.)])\s+(.*)$/.exec(linha);
+      if (item) {
+        const tipo = item[1] ? 'OL' : 'UL';
+        if (lista?.tagName !== tipo) { lista = h(tipo.toLowerCase(), {}); blocos.push(lista); }
+        lista.append(h('li', {}, emLinha(item[2])));
+        paragrafo = null;
+        continue;
+      }
+      lista = null;
+      if (!linha.trim()) { paragrafo = null; continue; }
+      const titulo = /^#{1,6}\s+(.*)$/.exec(linha);
+      if (titulo) { blocos.push(h('h4', { class: 'md-titulo' }, emLinha(titulo[1]))); paragrafo = null; continue; }
+      if (paragrafo) paragrafo.append(' ', ...emLinha(linha.trim()));
+      else { paragrafo = h('p', {}, emLinha(linha.trim())); blocos.push(paragrafo); }
+    }
+    return h('div', { class: 'post-corpo md' }, blocos);
+  }
+
+  /** O começo do texto em uma linha, sem marcação: aparece no card fechado (clicar abre tudo). */
+  function resumo(p) {
+    if (p.locked || !p.body || estado.expandidos.has(p.id)) return null;
+    const texto = String(p.body).replace(/<!--[\s\S]*?-->/g, '').split(/\r?\n/)
+      .map((l) => l.trim()).filter((l) => l && !/^#{1,6}\s/.test(l))
+      .map((l) => l.replace(/^(?:[-*+]|\d+[.)])\s+/, '').replace(/\*\*|`/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1'))
+      .join(' ');
+    if (!texto) return null;
+    const curto = texto.length > 260 ? `${texto.slice(0, 260).replace(/\s+\S*$/, '')}…` : texto;
+    return h('button', { type: 'button', class: 'post-resumo', title: 'Ler tudo', onclick: () => alternarExpandido(p) },
+      curto, texto.length > 260 ? h('span', { class: 'post-ler-mais' }, ' Ler tudo') : null);
+  }
+
   function corpoAberto(p) {
     const d = estado.detalhes.get(p.id);
     if (d === 'carregando') return h('p', { class: 'post-carregando' }, 'Abrindo a entrega…');
     if (!d || typeof d !== 'object') return null;
     const partes = [];
     if (d.authorNote) partes.push(h('div', { class: 'post-contexto' }, h('span', { class: 'mono rotulo' }, 'CONTEXTO DO AUTOR'), h('p', {}, d.authorNote)));
-    if (d.body) partes.push(h('p', { class: 'post-corpo' }, d.body));
+    if (d.body) partes.push(markdown(d.body));
     if (d.commits?.length) {
       partes.push(h('ul', { class: 'post-commits mono' }, d.commits.map((c) => h('li', {}, h('code', {}, String(c.sha).slice(0, 7)), ` ${c.message}`))));
     }
@@ -400,6 +456,7 @@ export function montarEquipe(deps) {
       h('header', { class: 'post-cab' }, autorDe(p), h('span', { class: 'post-meta mono' }, metaDe(p)), chipRepo(p)),
       p.hidden ? h('div', { class: 'post-nota' }, 'Oculta do Mural: só você vê esta entrega.') : null,
       tituloDe(p),
+      resumo(p),
       numeros(p),
       aberto && !p.locked ? corpoAberto(p) : null,
       acoesDe(p),
@@ -438,6 +495,7 @@ export function montarEquipe(deps) {
             h('span', { class: 'bilhete-quando' }, p.pinnedBy ? `fixada por ${p.pinnedBy.displayName} · ${quando}` : quando)),
           tituloDe(p, 'post-titulo bilhete-titulo'),
           p.pinReason ? h('blockquote', { class: 'bilhete-motivo' }, p.pinReason) : null,
+          resumo(p),
           h('header', { class: 'post-cab' }, autorDe(p), h('span', { class: 'post-meta mono' }, metaDe(p)), chipRepo(p)),
           // tudo do lado da história: o picotado atravessa o bilhete inteiro
           p.hidden ? h('div', { class: 'post-nota' }, 'Oculta do Mural: só você vê esta entrega.') : null,
