@@ -14,6 +14,19 @@ O merge de um PR também chega como push, mas esses commits são ignorados, porq
 
 **Nunca entra código nem diff**, só título, descrição, mensagens e números.
 
+## Quem é o autor de uma entrega
+
+O autor é **quem escreveu os commits** (nome e e-mail do autor no Git), não a conta que publicou. Isso importa porque a HDL publica na `main` pela conta compartilhada `hdldev123`.
+
+- **Contas compartilhadas** (a `hdldev123` já vem marcada) nunca são autoras. No cartão aparece "via @hdldev123" ao lado de quem construiu.
+- **PR:** os autores são os dos commits enviados à branch do PR. O webhook guarda os pushes das branches de feature e, no merge, credita quem escreveu os commits.
+- **Commits direto na `main` ou `staging`:** cada um traz o autor. Commits assinados pela identidade compartilhada viram uma entrega por commit, com a mensagem como título.
+- **Duas pessoas no mesmo PR:** as duas são autoras ("Matheus e Davydson"), e a entrega conta no perfil de ambas. Linhas `Co-authored-by: Nome <email>` também contam.
+- **Release publicada pela conta compartilhada:** entrega da **Equipe HDL**, sem contar no perfil de ninguém.
+- **Autoria a definir:** quando não dá para saber, por exemplo num commit com o e-mail da própria conta compartilhada ou num PR de antes desta regra. A pessoa clica **"Fui eu que construí"**, e um proprietário ou administrador confirma. O administrador também pode usar **Autoria** no cartão para definir direto.
+
+**Condição para funcionar:** cada sócio faz os commits com o próprio nome e e-mail no Git (`git config user.name` e `git config user.email`), mesmo que o push e o PR saiam pela conta compartilhada. Depois, o administrador liga cada e-mail à pessoa em **Administrar Mural**.
+
 ## Quem vê o quê
 
 - **Todo membro ativo da HDL, convidados inclusive,** vê o Mural inteiro: autor, repositório, título, data e reações de todas as entregas.
@@ -35,8 +48,8 @@ O merge de um PR também chega como push, mas esses commits são ignorados, porq
 Em **Mural › Administrar Mural**:
 
 1. **Repositórios:** cada repositório aparece aqui na primeira entrega que o GitHub enviar, fora do Mural. Marque para incluir e escolha o app que libera o acesso, ou deixe "Livre".
-2. **Pessoas e GitHub:** ligue cada pessoa às contas dela no GitHub. **Uma pessoa pode ter várias contas** (por exemplo, a pessoal e a da empresa): adicione cada uma, e as entregas de todas aparecem no perfil dela. Cada conta pertence a uma pessoa só. As contas que já fizeram entregas e não são de ninguém aparecem no topo da lista, com um seletor **"Ligar a…"**; até lá, as entregas delas mostram "@login · GitHub sem vínculo". Ligar depois atribui também as entregas antigas, e o **×** numa conta a desliga.
-3. **Indicações de PIN** e **Pedidos de acesso:** aprove ou recuse. Conceder acesso dá a tag do app, que também libera o app no catálogo da Central.
+2. **Pessoas, GitHub e e-mails de commit:** ligue a cada pessoa os **e-mails de commit** dela, que é como o Mural sabe quem construiu quando a publicação sai pela conta compartilhada, e as contas do GitHub. Uma pessoa pode ter várias contas e vários e-mails, e cada um pertence a uma pessoa só. As contas e e-mails que já apareceram e não são de ninguém ficam no topo, com **"Ligar a…"** e **"É compartilhada"**. O **×** desliga.
+3. **Reivindicações de autoria**, **Indicações de PIN** e **Pedidos de acesso:** aprove ou recuse. Conceder acesso dá a tag do app, que também libera o app no catálogo da Central.
 
 ## Ligar em produção
 
