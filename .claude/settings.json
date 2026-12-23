@@ -1,0 +1,20 @@
+{
+  "extraKnownMarketplaces": {
+    "hdl-solucoes": {
+      "source": {
+        "source": "github",
+        "repo": "hdldev123/hdl-skills"
+      },
+      "autoUpdate": true
+    }
+  },
+  "enabledPlugins": {
+    "hdl@hdl-solucoes": true,
+    "hdl-engenharia@hdl-solucoes": true,
+    "hdl-produto@hdl-solucoes": true,
+    "hdl-qualidade@hdl-solucoes": true,
+    "hdl-operacao@hdl-solucoes": true,
+    "hdl-gestao@hdl-solucoes": true,
+    "hdl-ecossistema@hdl-solucoes": true
+  }
+}
