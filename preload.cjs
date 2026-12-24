@@ -44,10 +44,12 @@ contextBridge.exposeInMainWorld('central', {
   acessoApp: (appId, ids) => call('acesso-app', appId, ids),
   /** Só para o proprietário da HDL (o banco confere de novo): [{ id, email }] -> { changed, members }. */
   migrarEmails: (lista) => call('migrar-emails', lista),
+  /** Skills da HDL no Claude Code (só leitura): o estado do último ciclo. */
+  skills: () => call('skills'),
   copiar: (texto) => call('copiar', texto),
-  /** Eventos: estado, progresso, ocupado, abrindo, central-status, conta. */
+  /** Eventos: estado, progresso, ocupado, abrindo, central-status, conta, skills. */
   on: (event, fn) => {
-    if (!['estado', 'progresso', 'ocupado', 'abrindo', 'central-status', 'conta'].includes(event)) return;
+    if (!['estado', 'progresso', 'ocupado', 'abrindo', 'central-status', 'conta', 'skills'].includes(event)) return;
     ipcRenderer.on(event, (_e, payload) => fn(payload));
   },
 });

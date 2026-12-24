@@ -18,6 +18,7 @@ import { appRestrito, temAcesso } from './lib/acesso.js';
 import { createLog } from './lib/log.js';
 import { entrar, renovar, sair, perfil, cadastrar, rpc, mudancasDeEmail, avisarEmailMigrado, meuPerfil, salvarPerfil } from './lib/conta.js';
 import { mural } from './lib/mural.js';
+import { sincronizarSkills, claudeInstalado, pastaSkills, arquivoConfigClaude, pastaBackupsClaude } from './lib/skills.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ICON = path.join(HERE, 'icone.png');
@@ -29,6 +30,7 @@ const WINDOW_WAIT_MS = 20 * 1000; // ao abrir um app, quanto esperar pela janela
 const HIDDEN_ARG = '--oculto';
 const ICON_TIMEOUT_MS = 15 * 1000;
 const APPS = pastaApps(); // apps instalados pela própria Central
+const SKILLS = pastaSkills(); // skills da HDL para o Claude Code (%LOCALAPPDATA%\Central HDL\skills)
 
 app.setName('Central HDL');
 app.setAppUserModelId('br.hdl.central');
@@ -91,6 +93,7 @@ let renovando = null;       // uma renovação por vez: o Supabase derruba a ses
 let timerRenovar = null;
 let timerAprovacao = null;  // conta pendente: confere de tempos em tempos se já foi aprovada
 let contaCarregada = null;
+let contaBloqueada = false; // o servidor recusou a sessão porque a conta foi bloqueada (vale até a próxima entrada)
 
 const estadoConta = () => (sessao ? { logado: true, semConexao, email: sessao.email, ...sessao.perfil } : { logado: false });
 
@@ -137,6 +140,8 @@ function renovarSessao() {
       if (err.invalida) {
         log.warn(`conta: sessão de ${atual.perfil?.usuario ?? '?'} recusada pelo servidor (${err.message}); voltou para a tela de login`);
         mudarConta(null);
+        contaBloqueada = /bloquead/i.test(err.message);
+        if (contaBloqueada) atualizarSkills().catch(() => {});
       } else {
         semConexao = true;
         send('conta', estadoConta());
@@ -172,7 +177,9 @@ async function entrarConta(email, senha) {
     throw err;
   }
   log.info(`conta: ${p.usuario} entrou (${p.situacao}${p.admin ? ', administrador' : ''})`);
+  contaBloqueada = false;
   mudarConta({ ...nova, perfil: p });
+  atualizarSkills().catch(() => {}); // recebe as skills logo que entra
   return estadoConta();
 }
 
@@ -203,7 +210,10 @@ async function atualizarPerfil() {
   if (!sessao) return estadoConta();
   const p = await comToken((t) => perfil(net.fetch, SUPABASE, t));
   if (sessao?.perfil?.situacao && sessao.perfil.situacao !== p.situacao) log.info(`conta: ${p.usuario} passou de ${sessao.perfil.situacao} para ${p.situacao}`);
+  const aprovada = sessao?.perfil?.situacao !== 'ativa' && p.situacao === 'ativa';
+  const mudouSituacao = sessao?.perfil?.situacao !== p.situacao;
   if (sessao) mudarConta({ ...sessao, perfil: p });
+  if (aprovada || mudouSituacao) atualizarSkills().catch(() => {});
   return estadoConta();
 }
 
@@ -550,6 +560,58 @@ async function uninstall(id) {
   }
 }
 
+// ------------------------------------------------------------ skills da HDL no Claude Code
+// Só na Central instalada (ou em desenvolvimento com HDL_SKILLS=1): não mexe no Claude Code de quem desenvolve a Central.
+const SKILLS_LIGADAS = app.isPackaged || process.env.HDL_SKILLS === '1';
+let estadoSkills = { estado: SKILLS_LIGADAS ? 'verificando' : 'desligado' };
+let sincronizandoSkills = false;
+let skillsPendente = false; // pedido que chegou no meio de um ciclo: roda de novo quando ele terminar
+
+/**
+ * Situação da conta para as skills: 'ativa', 'pendente', 'inativa' (recusada, removida ou bloqueada pela HDL)
+ * ou null (deslogada ou sem internet: segue com o pacote que já está no computador).
+ */
+function situacaoParaSkills() {
+  if (!sessao) return contaBloqueada ? 'inativa' : null;
+  if (semConexao) return null;
+  const s = sessao.perfil?.situacao;
+  // convidado (guest) e papel desconhecido não recebem as skills: elas trazem arquitetura e procedimentos internos
+  if (s === 'ativa') return ['owner', 'admin', 'member'].includes(sessao.perfil?.papel) ? 'ativa' : 'inativa';
+  if (s === 'pendente') return 'pendente';
+  return s === 'recusada' || s === 'removida' ? 'inativa' : null;
+}
+
+async function atualizarSkills() {
+  if (!SKILLS_LIGADAS) return;
+  if (sincronizandoSkills) { skillsPendente = true; return; }
+  sincronizandoSkills = true;
+  try {
+    await carregarConta();
+    const novo = await sincronizarSkills({
+      fetch: net.fetch, cfg: SUPABASE, comToken, log,
+      situacaoConta: situacaoParaSkills,
+      base: SKILLS, arquivoConfig: arquivoConfigClaude(), pastaBackups: pastaBackupsClaude(),
+      claudeInstalado: () => claudeInstalado(),
+    });
+    if (novo.primeiraInstalacao) notify('Skills da HDL prontas no Claude Code', 'Reinicie o Claude Code para usá-las.');
+    const { primeiraInstalacao, ...estado } = novo;
+    if (JSON.stringify(estado) !== JSON.stringify(estadoSkills)) {
+      estadoSkills = estado;
+      send('skills', estadoSkills);
+    }
+  } catch (err) {
+    log.warn(`skills: indisponível (${err.message})`);
+    estadoSkills = { estado: 'erro', motivo: err.message };
+    send('skills', estadoSkills);
+  } finally {
+    sincronizandoSkills = false;
+    if (skillsPendente) {
+      skillsPendente = false;
+      atualizarSkills().catch(() => {});
+    }
+  }
+}
+
 // ------------------------------------------------------------ rotina em segundo plano
 let checking = false;
 async function backgroundCheck() {
@@ -558,6 +620,8 @@ async function backgroundCheck() {
   try {
     // relê situação e tags: o que um administrador mudar chega aqui em até 30 min
     if (sessao && !semConexao) await atualizarPerfil().catch(() => {});
+    // as skills nunca atrasam nem bloqueiam a atualização dos apps
+    atualizarSkills().catch(() => {});
     const apps = await collectState({ fresh: true });
     send('estado', apps);
     const pending = apps.filter((a) => a.atualizacao);
@@ -901,6 +965,7 @@ handle('migrar-emails', async (lista) => {
   await aposMudarAcessos(); // o próprio dono pode ter migrado o próprio e-mail
   return { ...r, aviso };
 });
+handle('skills', () => estadoSkills);
 handle('copiar', (texto) => clipboard.writeText(String(texto ?? '').slice(0, 4000)));
 
 // ------------------------------------------------------------ ciclo de vida
@@ -908,6 +973,7 @@ app.on('second-instance', show);
 app.whenReady().then(() => {
   log.info(`Central ${app.getVersion()} iniciada${process.argv.includes(HIDDEN_ARG) ? ' com o Windows' : ''}`);
   // antes de qualquer leitura de estado: nenhuma instalação está em andamento agora
+  recuperarTrocas(SKILLS); // a pasta das skills tem de existir inteira: o Claude Code a lê a cada sessão
   const recuperados = recuperarTrocas(APPS);
   if (recuperados.length) log.warn(`troca de versão interrompida; versão em uso recuperada: ${recuperados.join(', ')}`);
   applyLoginItem(readConfig());

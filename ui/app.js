@@ -303,6 +303,7 @@ api.on('ocupado', ({ id, status }) => {
 api.on('abrindo', ({ id, etapa }) => telasAbertura.get(id)?.etapa(etapa));
 api.on('central-status', mostrarStatusCentral);
 api.on('conta', mostrarConta);
+api.on('skills', mostrarSkills);
 
 // ------------------------------------------------------------ conta HDL
 let conta = { logado: false };
@@ -1139,7 +1140,45 @@ $('atualizar-tudo').addEventListener('click', async () => {
   toast('Atualizações concluídas.');
 });
 
+/** Bloco só de leitura "Skills do Claude Code" das Configurações. */
+function mostrarSkills(st) {
+  const dois = (n) => String(n).padStart(2, '0');
+  const quando = (iso) => {
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? '' : `, de ${dois(d.getDate())}/${dois(d.getMonth() + 1)} às ${dois(d.getHours())}:${dois(d.getMinutes())}`;
+  };
+  let texto = 'Verificando…';
+  let dica = '';
+  switch (st?.estado) {
+    case 'em-dia':
+      texto = `Em dia com a versão ${String(st.commit ?? '').slice(0, 7)}${st.data ? quando(st.data) : ''}${st.aviso ? ` · a última verificação falhou: ${st.aviso}` : ''}`;
+      dica = 'Sessões já abertas do Claude Code usam a versão nova depois de reiniciar.';
+      break;
+    case 'sem-claude': texto = 'Claude Code não encontrado neste computador'; break;
+    case 'pendente': texto = 'Sua conta HDL ainda está em aprovação'; dica = 'As skills chegam assim que a conta for aprovada.'; break;
+    case 'suspenso': texto = 'Skills da HDL suspensas pela HDL'; dica = 'Voltam sozinhas quando a HDL liberar de novo.'; break;
+    case 'sem-acesso': texto = 'Sua conta não tem mais acesso às skills da HDL'; break;
+    case 'sem-conta': texto = 'Entre com a sua conta HDL para receber as skills'; break;
+    case 'config-invalida':
+      texto = 'O arquivo de configuração do Claude Code não pôde ser lido e nada foi alterado.';
+      dica = `Corrija o arquivo: ${st.arquivo ?? ''}`;
+      break;
+    case 'erro':
+      texto = st.motivo || 'Não foi possível atualizar as skills.';
+      dica = 'A Central tenta de novo em até 30 min.';
+      break;
+    case 'concorrente': texto = 'O arquivo do Claude Code estava em uso.'; dica = 'A Central tenta de novo em até 30 min.'; break;
+    case 'desligado': texto = 'Disponível só na Central instalada.'; break;
+    default: break;
+  }
+  $('cfg-skills-estado').textContent = texto;
+  $('cfg-skills-dica').textContent = dica;
+  $('cfg-skills-dica').hidden = !dica;
+  $('cfg-skills').classList.toggle('erro', st?.estado === 'erro' || st?.estado === 'config-invalida');
+}
+
 $('abrir-config').addEventListener('click', async () => {
+  api.skills().then(mostrarSkills, () => {});
   const cfg = await api.config();
   $('cfg-auto').checked = cfg.atualizarSozinho;
   $('cfg-login').checked = cfg.iniciarComWindows;
