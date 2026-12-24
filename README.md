@@ -78,6 +78,29 @@ Toda a autorização da Central e dos apps fica em **Pessoas** (seção Administ
 - **Quem garante o acesso é o banco de cada app, não a Central** (os instaladores ficam em repositórios públicos). Nas regras de acesso do app, use `prosa_private.has_app_access('<id do app>')`. Tabelas e funções nas migrações `20261028150000_tags_de_acesso.sql` e `20261029150000_central_acessos.sql` do repositório do Prosa.
 - Os botões de administração só aparecem para administradores, o processo principal recusa as ações de quem não é administrador, e o banco confere de novo.
 
+## Skills do Claude Code
+
+A Central instala e mantém as **skills da HDL** no Claude Code, sem ninguém rodar comando e sem conta no GitHub.
+
+- **Para quem:** toda conta HDL ativa logada na Central, e só se o Claude Code estiver instalado no computador. Convidados (guest) não recebem. Conta ainda em aprovação fica no estado **pendente** ("Sua conta HDL ainda está em aprovação") e nada é instalado.
+- **De onde vem:** o pacote fica no armazenamento privado da Conta HDL. O repositório de skills o publica quando muda o conteúdo das skills, e só por hdldev123 ou matheusmeigre. A Central baixa, confere o tamanho e o SHA-256 e só então troca a cópia local. Pacote ruim nunca substitui o bom (troca atômica).
+- **O que ela configura:** no `settings.json` do Claude Code, um marketplace de pasta chamado `hdl-solucoes` e os plugins da HDL ligados. Desliga cópias antigas conhecidas do fluxo. Não mexe em mais nada do arquivo, faz backup antes e nunca grava por cima de um arquivo com JSON inválido.
+- **Quando roda:** 5 s depois de abrir, a cada 30 min e em **Procurar atualizações** (bandeja). Religa os plugins se alguém os desligar. Sem internet ou sem login, continua aplicando a configuração com o pacote que já tem. Também desliga os plugins da HDL que saíram do pacote. Se uma verificação falhar mas houver pacote local, o estado fica "Em dia com a versão abc1234 · a última verificação falhou: <motivo>".
+- **Suspensão de emergência:** se o `atual.json` publicado vier com `ativo: false`, a Central **suspende**: desliga todos os plugins `@hdl-solucoes`, remove o marketplace do `settings.json` e apaga a cópia local (estado "Skills da HDL suspensas pela HDL"). Volta sozinha quando sair um manifesto com `ativo: true`. O manifesto também traz `runNumber` (inteiro, 1 ou mais).
+- **Conta que saiu da HDL:** se a Conta HDL informar que a conta foi recusada, removida ou bloqueada, a Central desliga as skills do mesmo jeito (estado "Sua conta não tem mais acesso às skills da HDL"). Deslogar da Central ou ficar sem internet **não** conta como conta inativa: segue com o pacote local.
+- **Quem instalou pelo GitHub:** se o `known_marketplaces.json` do Claude Code ainda registra `hdl-solucoes` com fonte do GitHub, a Central pede uma vez ao Claude Code, com `claude plugin marketplace add "<pasta do pacote>"` (só pelos caminhos conhecidos do executável, nunca pelo PATH), que passe a usar a pasta. Melhor esforço: se falhar, só fica no log e o Claude Code corrige na sessão seguinte. A Central só lê esse arquivo; nunca o edita nem remove o marketplace.
+- **O que um pacote pode conter (lista permitida):** tudo que não está na lista recusa o pacote inteiro (a versão em uso continua). Na raiz: só `.claude-plugin/marketplace.json` e `plugins/`. Em cada `plugins/<nome>/`: só `.claude-plugin/plugin.json` (único arquivo da pasta), `skills/<skill>/**` (qualquer arquivo dentro da pasta da skill, como `references/`, `assets/` e `scripts/`) e `agents/*.md` (só o primeiro nível). Não existem `commands/`, `output-styles/`, `themes/`, `hooks/`, `bin/`, `monitors/`, `workflows/`, `.mcp.json` nem `.lsp.json`; também não entram `*.mcpb`, `*.dxt` nem links simbólicos. `plugin.json` e `marketplace.json` só aceitam campos conhecidos (`plugin.json`: `name`, `description`, `author`, `dependencies`, e `dependencies` só com plugins do próprio pacote). Cada `SKILL.md` e `agents/*.md` começa com `---` na primeira linha e fecha com `---` sozinho na linha; o cabeçalho é lido sem interpretador YAML, só com linhas `chave: valor` (e continuações indentadas), e as únicas chaves aceitas são `name` e `description` nas skills e `name`, `description`, `model` e `tools` nos agentes. Em todo `.md` do pacote, o arquivo inteiro não pode ter comando automático (`` !`...` `` no início da linha ou depois de espaço, ou blocos ```` ```! ````, `~~~!`) nem quebra de linha CR solta. Se a cópia que já está no computador deixar de passar nessa conferência, a Central desliga as skills antes de qualquer outra coisa e só religa depois de instalar um pacote válido. Convidados (guest) da organização HDL não recebem as skills.
+- **Onde fica cada coisa:**
+  - pacote: `%LOCALAPPDATA%\Central HDL\skills\hdl-solucoes\app`;
+  - configuração do Claude Code: `%USERPROFILE%\.claude\settings.json` (ou a pasta de `CLAUDE_CONFIG_DIR`, se definida);
+  - backups do `settings.json`: `%APPDATA%\Central HDL\backups\claude\` (guarda os 5 mais recentes).
+- **Como conferir:** em **Configurações**, o bloco **Skills do Claude Code** mostra "Em dia com a versão abc1234, de 23/12 às 18:40", com a dica de reiniciar as sessões abertas. Na primeira instalação sai a notificação "Skills da HDL prontas no Claude Code. Reinicie o Claude Code." Os logs têm o prefixo `skills:`.
+- **Desenvolvimento:** com `npm start` (app não empacotado) a rotina fica **desligada**. Para testar, use `HDL_SKILLS=1`. Para não mexer no Claude Code real, aponte `CLAUDE_CONFIG_DIR` para uma pasta de teste:
+  ```powershell
+  $env:HDL_SKILLS = '1'; $env:CLAUDE_CONFIG_DIR = "$env:TEMP\claude-teste"; npm start
+  ```
+- **Desinstalar a Central** mantém a cópia local das skills; elas só deixam de ser atualizadas.
+
 ## Onde fica cada coisa
 
 Tudo fica na conta da empresa no GitHub, **`hdldev123`** (a mesma do Luz de Minas e do Rotas):
@@ -186,6 +209,15 @@ Cada entrada é conferida e, se tiver erro, é ignorada (as outras continuam val
 A Central grava o que faz em `%APPDATA%\Central HDL\logs\central.log`: verificações, instalações (com a versão), falhas e o motivo, catálogo inválido, autoatualização e erros não tratados. Passando de 1 MB, o arquivo vira `central.old.log`. Para a pessoa enviar: **Configurações › Abrir pasta de registros**.
 
 Se a atualização automática de um app falhar, a Central tenta de novo a cada verificação, mas avisa só uma vez por versão.
+
+Skills do Claude Code (procure `skills:` no registro):
+
+- **Arquivo de configuração inválido:** o bloco **Skills do Claude Code** mostra o caminho do `settings.json`. A Central não grava por cima de JSON inválido. Corrija o arquivo (ou restaure um backup de `%APPDATA%\Central HDL\backups\claude\`) e use **Procurar atualizações**.
+- **"Ainda não disponível ou sem acesso":** o pacote ainda não foi publicado no armazenamento, ou a conta não tem acesso a ele. Confira a conta HDL e se o repositório de skills publicou o pacote. A Central tenta de novo em até 30 min.
+- **"Skills da HDL suspensas pela HDL":** a HDL publicou o desligamento de emergência. Nada a fazer: voltam sozinhas quando for liberado.
+- **"Sua conta não tem mais acesso às skills da HDL":** a conta foi recusada, removida ou bloqueada. Fale com um administrador da HDL.
+- **As skills não aparecem no Claude Code:** reinicie o Claude Code. Sessões abertas antes da instalação só enxergam as skills depois de reiniciar.
+- **"Claude Code não encontrado neste computador":** instale o Claude Code. A Central configura na próxima verificação.
 
 ## Desenvolvimento
 

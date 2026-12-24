@@ -1,13 +1,4 @@
 {
-  "extraKnownMarketplaces": {
-    "hdl-solucoes": {
-      "source": {
-        "source": "github",
-        "repo": "hdldev123/hdl-skills"
-      },
-      "autoUpdate": true
-    }
-  },
   "enabledPlugins": {
     "hdl@hdl-solucoes": true,
     "hdl-engenharia@hdl-solucoes": true,
@@ -15,6 +6,12 @@
     "hdl-qualidade@hdl-solucoes": true,
     "hdl-operacao@hdl-solucoes": true,
     "hdl-gestao@hdl-solucoes": true,
-    "hdl-ecossistema@hdl-solucoes": true
+    "hdl-ecossistema@hdl-solucoes": true,
+    "hdl-fluxo-desenvolvimento@synced": false,
+    "fluxo-multiagente-demandas@synced": false,
+    "fluxo-inicial-projetos@synced": false,
+    "desenvolvimento-api-rest@synced": false,
+    "simulacao-usuarios-simultaneos@synced": false,
+    "fluxo-inicial-demandas@skills-dir": false
   }
 }
