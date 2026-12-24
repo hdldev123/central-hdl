@@ -618,3 +618,55 @@ test('Mural: chama a RPC certa com o token da pessoa', async () => {
   await assert.rejects(mural(fetch, cfg, 'tok', 'mural_ingest', {}), /desconhecida/);
   assert.equal(chamadas.length, 1);
 });
+
+test('download aceita headers, SHA-256 em hex e confere o hash', async () => {
+  const body = Buffer.from('pacote de skills');
+  const sha256 = crypto.createHash('sha256').update(body).digest('hex');
+  let init;
+  const fakeFetch = async (_url, i) => { init = i; return new Response(body); };
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'central-teste-'));
+  try {
+    const ok = path.join(dir, 'ok.zip');
+    await download(fakeFetch, { url: 'x', sha256 }, ok, null, { headers: { authorization: 'Bearer t' }, algoritmo: 'sha256', formato: 'hex' });
+    assert.deepEqual(fs.readFileSync(ok), body);
+    assert.equal(init.headers.authorization, 'Bearer t');
+    assert.ok(init.signal);
+    const bad = path.join(dir, 'ruim.zip');
+    await assert.rejects(download(fakeFetch, { url: 'x', sha256: 'f'.repeat(64) }, bad, null, { algoritmo: 'sha256', formato: 'hex' }), /SHA-256/);
+    assert.equal(fs.existsSync(bad), false);
+    // sem headers a chamada continua igual à de antes
+    await download(async (_u, i) => { init = i; return new Response(body); }, { url: 'x', sha256 }, ok, null, { algoritmo: 'sha256', formato: 'hex' });
+    assert.equal('headers' in init, false);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('download aborta e apaga o arquivo quando passa do limite de bytes', async () => {
+  const body = Buffer.alloc(1000, 1);
+  const sha256 = crypto.createHash('sha256').update(body).digest('hex');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'central-teste-'));
+  try {
+    const dest = path.join(dir, 'grande.zip');
+    const opts = { algoritmo: 'sha256', formato: 'hex' };
+    await assert.rejects(download(async () => new Response(body), { url: 'x', sha256 }, dest, null, { ...opts, limite: 999 }), /maior do que o publicado/);
+    // exatamente no limite passa
+    await download(async () => new Response(body), { url: 'x', sha256 }, dest, null, { ...opts, limite: 1000 });
+    assert.equal(fs.statSync(dest).size, 1000);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('download apaga o arquivo parcial ao estourar o limite (aguarda o stream terminar)', async () => {
+  const body = Buffer.alloc(1000, 1);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'central-teste-'));
+  try {
+    const dest = path.join(dir, 'grande.zip');
+    await assert.rejects(download(async () => new Response(body), { url: 'x', sha256: '0' }, dest, null, { algoritmo: 'sha256', formato: 'hex', limite: 999 }), /maior do que o publicado/);
+    await new Promise((r) => setTimeout(r, 200));
+    assert.equal(fs.existsSync(dest), false);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
