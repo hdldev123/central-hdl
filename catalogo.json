@@ -8,7 +8,8 @@
       "repo": "hdldev123/prosa-releases",
       "nomeWindows": "Prosa",
       "executavel": "Prosa.exe",
-      "icone": "https://raw.githubusercontent.com/hdldev123/central-hdl/main/icones/prosa.png"
+      "icone": "https://raw.githubusercontent.com/hdldev123/central-hdl/main/icones/prosa.png",
+      "tela": "https://raw.githubusercontent.com/hdldev123/central-hdl/main/ui/telas/prosa.webp"
     },
     {
       "id": "fluxo",
@@ -19,6 +20,7 @@
       "nomeWindows": "Fluxo",
       "executavel": "Fluxo.exe",
       "icone": "https://raw.githubusercontent.com/hdldev123/central-hdl/main/icones/fluxo.png",
+      "tela": "https://raw.githubusercontent.com/hdldev123/central-hdl/main/ui/telas/fluxo.webp",
       "tag": "fluxo"
     },
     {
@@ -30,6 +32,7 @@
       "nomeWindows": "Financeiro HDL",
       "executavel": "Financeiro HDL.exe",
       "icone": "https://raw.githubusercontent.com/hdldev123/central-hdl/main/icones/financeiro.png",
+      "tela": "https://raw.githubusercontent.com/hdldev123/central-hdl/main/ui/telas/financeiro.webp",
       "cor": "#22d3ee",
       "tag": "financeiro"
     },
@@ -42,6 +45,7 @@
       "nomeWindows": "Mesa de Pauta",
       "executavel": "Mesa de Pauta.exe",
       "icone": "https://raw.githubusercontent.com/hdldev123/central-hdl/main/icones/mesa-pauta.png",
+      "tela": "https://raw.githubusercontent.com/hdldev123/central-hdl/main/ui/telas/mesa-pauta.webp",
       "cor": "#2B4FD8",
       "tag": "mesa-pauta"
     },
@@ -54,6 +58,7 @@
       "nomeWindows": "Bussola",
       "executavel": "Bussola.exe",
       "icone": "https://raw.githubusercontent.com/hdldev123/central-hdl/main/icones/bussola.png",
+      "tela": "https://raw.githubusercontent.com/hdldev123/central-hdl/main/ui/telas/bussola.webp",
       "cor": "#f5b83d",
       "tag": "bussola"
     }

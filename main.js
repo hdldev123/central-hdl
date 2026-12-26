@@ -332,6 +332,7 @@ async function collectState({ fresh = false } = {}) {
       descricao: a.descricao ?? '',
       categoria: a.categoria ?? 'Outros',
       icone: a.icone ?? null,
+      tela: a.tela ?? null,
       executavel: a.executavel,
       // cor de destaque da tela de abertura; só aceita #rrggbb
       cor: /^#[0-9a-f]{6}$/i.test(a.cor ?? '') ? a.cor : null,
@@ -734,6 +735,8 @@ function restartToUpdate() {
 }
 
 // ------------------------------------------------------------ janela e bandeja
+const FUNDO = '#0c4a48'; // o verde de fundo da interface (--fundo em ui/styles.css)
+
 function createWindow({ hidden = false } = {}) {
   win = new BrowserWindow({
     width: 1080,
@@ -743,7 +746,11 @@ function createWindow({ hidden = false } = {}) {
     show: false,
     title: 'Central HDL',
     icon: ICON,
-    backgroundColor: '#07090E',
+    // sem a barra do Windows: os botões de minimizar, maximizar e fechar ficam no cabeçalho da interface
+    // (52 px, a altura de .cabecalho em ui/styles.css), que também é por onde se arrasta a janela
+    titleBarStyle: 'hidden',
+    titleBarOverlay: { color: FUNDO, symbolColor: '#ffffff', height: 52 },
+    backgroundColor: FUNDO,
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(HERE, 'preload.cjs'),
@@ -833,7 +840,7 @@ handle('salvar-perfil', async (dados) => {
     bio: String(dados?.bio ?? ''), exibirContato: dados?.exibirContato === true,
   }));
   log.info(`conta: ${sessao?.perfil?.usuario ?? '?'} atualizou o perfil`);
-  await atualizarPerfil().catch(() => {}); // nome do cartão da conta e "perfil completo"
+  await atualizarPerfil().catch(() => {}); // nome no menu da conta e "perfil completo"
   return p;
 });
 // Mural HDL: a ação vem de uma lista fechada (lib/mural.js); quem libera ou nega é o banco

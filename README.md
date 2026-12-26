@@ -26,12 +26,13 @@ extrai em %LOCALAPPDATA%\Central HDL\apps\<id>\app e abre o app por ali
 - **Transição:** app que ainda não publica o pacote continua pelo instalador NSIS (`latest.yml`, `/S`). Depois que a Central o instala em pacote, ela nunca volta ao instalador (recriaria os atalhos); se uma versão sair só com o `latest.yml`, mostra o erro para avisar a equipe. Enquanto uma versão está sendo publicada (release criada, nem `latest.yml` nem `central.yml` ainda), não mostra erro.
 - **Troca de versão segura:** se a Central fechar no meio da troca, ela devolve a versão em uso na próxima abertura.
 
-- **Abre com uma tela de carregamento** que mostra cada etapa de verdade (núcleo, catálogo e apps instalados, atualizações) num log de inicialização. Se o catálogo não carregar, a Central abre assim mesmo e avisa.
-- **Visual escuro de terminal**: barra lateral com Todos os apps, Instalados e Atualizações; apps com versão nova aparecem num painel de destaque com o progresso do download. Busca com `Ctrl K`. As fontes (Space Grotesk, JetBrains Mono e Inter, licença OFL) vão embutidas em `ui/fonts`, porque a política de segurança da janela não carrega nada de fora.
-- **Equipe:** o **Mural** mostra as entregas do GitHub (PRs mergeados, releases e commits diretos), com curtidas, elogios, comentários e PIN de super entrega. **Perfis** traz todo mundo da HDL, com o perfil público e a vitrine de cada pessoa. Regras e como ligar o webhook: [`docs/mural.md`](docs/mural.md).
+- **Abre com uma tela de carregamento** em que cada etapa de verdade (núcleo, catálogo e apps instalados, atualizações) é uma janela que chega. Se o catálogo não carregar, a Central abre assim mesmo e avisa.
+- **Janelas em profundidade**: em **Apps**, cada app é uma janela com a imagem da tela dele, numa fila; o da frente traz a descrição, a versão, os botões e o progresso do download. A fila é alfabética e abre num app com versão nova, se houver; o número de atualizações também aparece ao lado de **Apps**, no menu. Troca de app: setas, roda do mouse, clique na janela ou no nome. Clicar na janela da frente abre o app instalado; instalar é só pelo botão. Filtros Todos, Instalados e Atualizações, e busca com `Ctrl K`. O menu fica no cabeçalho, junto dos botões do Windows (`titleBarOverlay`). A fonte (Onest, licença OFL) vai embutida em `ui/fonts`, porque a política de segurança da janela não carrega fonte de fora.
+- **Imagem da tela de cada app:** a Central leva uma cópia em `ui/telas/<id>.webp`, que aparece na hora e sem internet; a do campo `tela` do catálogo entra por cima quando carrega. Sem nenhuma, aparece o ícone. Use só dados fictícios nessas imagens: o repositório é público.
+- **Mural e Perfis:** o **Mural**, em tela própria, mostra as entregas do GitHub (PRs mergeados, releases e commits diretos), com curtidas, elogios, comentários e PIN de super entrega. **Perfis** traz todo mundo da HDL, com o perfil público e a vitrine de cada pessoa. Regras e como ligar o webhook: [`docs/mural.md`](docs/mural.md).
 - **Fica na bandeja** e inicia com o Windows (dá para desligar nas configurações).
 - A cada 30 min procura versões novas. Com "Atualizar apps automaticamente" ligado (o padrão), ela instala sozinha. **Apps abertos não são interrompidos**: a pessoa recebe uma notificação e atualiza quando quiser. Se o app estiver aberto, ele é fechado e reaberto.
-- Ela **se atualiza sozinha** pelo repositório `hdldev123/central-hdl`: procura ao abrir e a cada 2 h, baixa em segundo plano e instala ao fechar. Ao lado da versão, no topo, o botão **Procurar atualização da Central** força a verificação e, com a versão nova baixada, vira **Reiniciar e atualizar**. "Procurar atualizações" e o menu da bandeja também verificam a Central.
+- Ela **se atualiza sozinha** pelo repositório `hdldev123/central-hdl`: procura ao abrir e a cada 2 h, baixa em segundo plano e instala ao fechar. Em **Configurações**, o botão **Procurar atualização da Central** força a verificação e, com a versão nova baixada, vira **Reiniciar e atualizar** (que também aparece numa faixa no topo da janela). "Procurar atualizações" e o menu da bandeja também verificam a Central.
 - Apps instalados pelo instalador (quem não tem a Central) continuam se atualizando sozinhos (electron-updater); os instalados pela Central são atualizados só por ela.
 - Para saber o que está instalado, ela lê `instalado.json` de cada app na pasta dela e, só para instalações antigas, "Aplicativos instalados" do Windows (registro `Uninstall`), procurando pelo nome em `nomeWindows`.
 
@@ -40,8 +41,8 @@ extrai em %LOCALAPPDATA%\Central HDL\apps\<id>\app e abre o app por ali
 Depois da tela de carregamento, a Central pede login. A conta é a mesma do Prosa (o mesmo projeto Supabase): quem já usa o Prosa entra com o mesmo e-mail e senha.
 
 - **Sessão:** fica só no processo principal (a interface recebe apenas nome, usuário e cor do avatar), gravada em `%APPDATA%\Central HDL\conta.bin` criptografada pelo Windows (DPAPI). É renovada 5 min antes de vencer, uma renovação por vez: o Supabase derruba a sessão se o mesmo token de renovação for usado duas vezes.
-- **Ao abrir:** renova a sessão salva. Sem internet, entra com ela mesmo assim ("sem conexão" no cartão da conta) e tenta de novo a cada minuto. Se o servidor recusar (senha trocada, conta removida), volta para a tela de login.
-- **Sair** (cartão da conta, na barra lateral) encerra só a sessão da Central.
+- **Ao abrir:** renova a sessão salva. Sem internet, entra com ela mesmo assim ("Sem conexão" no menu da conta) e tenta de novo a cada minuto. Se o servidor recusar (senha trocada, conta removida), volta para a tela de login.
+- **Sair da conta** (menu da conta, no canto direito do cabeçalho) encerra só a sessão da Central.
 - As atualizações automáticas dos apps continuam funcionando com a Central deslogada, e os apps já instalados continuam abrindo por ela (como quando cada app se atualizava sozinho). Instalar um app restrito exige a conta.
 - "Esqueci minha senha" orienta a pedir a um administrador, porque o projeto ainda não tem serviço de e-mail.
 - A Central usa a **chave publicável** do Supabase (`sb_publishable_…`), pública por natureza. A chave `service_role` (ou `sb_secret_…`) nunca vai em app nenhum: ela ignora todas as regras do banco.
@@ -56,25 +57,25 @@ Não existe mais código de cadastro único. Para alguém entrar:
 
 Conta pendente ou recusada não acessa nada no Prosa: as regras do banco só reconhecem contas ativas. As regras ficam na migração `supabase/migrations/20261027180000_conta_hdl_convites.sql` do repositório do Prosa (o banco é o mesmo). A organização HDL é definida em `prosa_private.config.hdl_org_id`; a migração preenche sozinha quando só existe uma organização (ou uma só com "HDL" no nome).
 
-### Autorização na aba Pessoas
+### Autorização em Pessoas
 
-Toda a autorização da Central e dos apps fica em **Pessoas** (seção Administração, visível só para administradores e proprietários da HDL), em quatro sub-abas:
+Toda a autorização da Central e dos apps fica em **Pessoas** (no menu do topo, visível só para administradores e proprietários da HDL), em quatro janelas; clicar no título de uma a traz para a frente:
 
 - **Pessoas:** quem aguarda aprovação e os membros. Cada membro tem **cargo** (Convidado, Membro, Administrador ou Proprietário), os apps que acessa, **Acessos** e **Remover**. As regras são as do Prosa: só o **proprietário** dá ou tira administrador/proprietário; administrador só mexe em convidados e membros; ninguém muda o próprio cargo nem remove a si mesmo; sempre resta um proprietário. Mudar cargo para ou de Administrador/Proprietário pede confirmação.
 - **Apps:** a regra de cada app do catálogo, **Livre para todos** ou **Restrito**, e, quando restrito, quem tem acesso (caixas de marcar e **Salvar acessos**, que grava a lista inteira). Quem tem `godmod` aparece marcado e travado ("acesso total").
 - **Convites:** convites dos últimos 30 dias e **Novo convite** (ver acima).
 - **Inativas:** contas **removidas** ou **recusadas**, com **Reativar** no cargo escolhido (Administrador só pelo proprietário). Os acessos aos apps precisam ser dados de novo.
 
-**Migrar e-mails (só proprietário):** na sub-aba Pessoas, o proprietário vê **Migrar e-mails** (todos os membros de uma vez) e **E-mail** em cada membro. Ele digita o novo e-mail, confere o resumo e confirma; o lote é atômico (se um item falhar, nada muda). A pessoa passa a entrar na Central e nos apps com o novo e-mail, a senha não muda. A pessoa é avisada por e-mail, no endereço novo e no antigo, pela Edge Function `avisar-email-migrado` do Supabase (repositório do Prosa); se o envio falhar, a migração continua valendo. Depende da migração `20261208120000_migracao_email` do Supabase, que fica no repositório do Prosa; sem ela a Central avisa que o banco precisa recebê-la. O registro guarda só os ids, nunca os e-mails.
+**Migrar e-mails (só proprietário):** na janela Pessoas, o proprietário vê **Migrar e-mails** (todos os membros de uma vez) e **E-mail** em cada membro. Ele digita o novo e-mail, confere o resumo e confirma; o lote é atômico (se um item falhar, nada muda). A pessoa passa a entrar na Central e nos apps com o novo e-mail, a senha não muda. A pessoa é avisada por e-mail, no endereço novo e no antigo, pela Edge Function `avisar-email-migrado` do Supabase (repositório do Prosa); se o envio falhar, a migração continua valendo. Depende da migração `20261208120000_migracao_email` do Supabase, que fica no repositório do Prosa; sem ela a Central avisa que o banco precisa recebê-la. O registro guarda só os ids, nunca os e-mails.
 
 **Remover** tira a pessoa da organização HDL e **desativa a conta** (situação "removida", sem tags): ela perde o acesso a todos os apps e, ao abrir a Central, vê "Seu acesso à HDL foi encerrado.". Dá para reativar em Inativas.
 
 #### Regra de cada app
 
 - **A regra (livre ou restrito) fica no banco** e é gerida em Pessoas › Apps. A Central lê as regras no login e as guarda no perfil da sessão (funcionam sem internet). Se o banco ainda não tiver a função `app_access_rules`, a Central usa o catálogo.
-- O campo **`tag`** no `catalogo.json` virou só o **padrão inicial** de um app novo: sem regra no banco, o app com `tag` nasce **restrito** até um administrador decidir (o cartão em Apps avisa "Regra padrão do catálogo: salve para valer pelo banco."). App sem `tag` nasce livre (o Prosa é livre).
+- O campo **`tag`** no `catalogo.json` virou só o **padrão inicial** de um app novo: sem regra no banco, o app com `tag` nasce **restrito** até um administrador decidir (a janela Apps avisa "Regra padrão do catálogo: salve para valer pelo banco."). App sem `tag` nasce livre (o Prosa é livre).
 - **A tag de acesso de um app é o próprio `id` dele** (`fluxo`, `financeiro`…). **`godmod`** libera todos os apps e só vale para proprietários e administradores: o banco recusa dá-la a outra pessoa e a ignora se a pessoa deixar de ser administradora.
-- A Central esconde os apps restritos sem acesso e não deixa instalá-los nem atualizá-los. Quem perdeu o acesso a um app instalado vê o cartão como **Sem acesso**, só com o botão de desinstalar. Ela relê tags e regras a cada verificação (30 min) e em **Procurar atualizações**.
+- A Central esconde os apps restritos sem acesso e não deixa instalá-los nem atualizá-los. Quem perdeu o acesso a um app instalado passa a vê-lo como **Sem acesso**, só com o botão de desinstalar. Ela relê tags e regras a cada verificação (30 min) e em **Procurar atualizações**.
 - **Quem garante o acesso é o banco de cada app, não a Central** (os instaladores ficam em repositórios públicos). Nas regras de acesso do app, use `prosa_private.has_app_access('<id do app>')`. Tabelas e funções nas migrações `20261028150000_tags_de_acesso.sql` e `20261029150000_central_acessos.sql` do repositório do Prosa.
 - Os botões de administração só aparecem para administradores, o processo principal recusa as ações de quem não é administrador, e o banco confere de novo.
 
@@ -190,19 +191,21 @@ Copie o código e aperte Enter; feche a aba que abrir no navegador normal. Depoi
      "repo": "hdldev123/meu-app-releases",
      "nomeWindows": "Meu App",
      "executavel": "Meu App.exe",
-     "icone": "https://raw.githubusercontent.com/hdldev123/central-hdl/main/icones/meu-app.png"
+     "icone": "https://raw.githubusercontent.com/hdldev123/central-hdl/main/icones/meu-app.png",
+     "tela": "https://raw.githubusercontent.com/hdldev123/central-hdl/main/ui/telas/meu-app.webp"
    }
    ```
    - `nomeWindows` é o nome que aparece em "Aplicativos instalados" (sem a versão), normalmente o `productName`; serve para achar e migrar a instalação antiga.
    - `executavel` é o `.exe` na raiz do pacote (e da pasta de instalação do instalador antigo).
    - `tag` (opcional) é só o **padrão inicial** do app: com ela, o app nasce restrito até um administrador decidir em Pessoas › Apps (a regra de verdade fica no banco); sem ela, nasce livre. Letras minúsculas, números e hífen; não pode ser `godmod`.
-   - `cor` (opcional, `#rrggbb`) é a cor de destaque da tela de abertura do app; sem ela, usa o ciano da Central.
+   - `tela` (opcional) é a imagem da tela do app que aparece na janela dele em **Apps**: 1440 × 900, `.webp`, abaixo de 300 KB, com dados fictícios. Guarde-a em `ui/telas/<id>.webp` neste repositório: as Centrais já instaladas a leem pelo endereço, e a versão seguinte já a leva dentro (`npm test` confere se todo app do catálogo tem a sua).
+   - `cor` (opcional, `#rrggbb`) é a cor da barra de progresso na tela de abertura do app; sem ela, usa o amarelo da Central.
 
-Ao clicar em **Abrir**, todo app do catálogo ganha a mesma tela de abertura, montada a partir da entrada dele (nome, ícone, versão, executável e `cor`). As etapas são reais: verifica a instalação, inicia o `.exe` da pasta da Central e espera a janela do app aparecer (até 20 s; se não aparecer, avisa que ele abriu em segundo plano). Se falhar, a tela mostra o motivo e um botão **Fechar**. Não é preciso nada no app novo para ter essa tela.
+Ao clicar em **Abrir**, todo app do catálogo ganha a mesma tela de abertura, montada a partir da entrada dele (nome, imagem da tela, ícone, versão, executável e `cor`). As etapas são reais: verifica a instalação, inicia o `.exe` da pasta da Central e espera a janela do app aparecer (até 20 s; se não aparecer, avisa que ele abriu em segundo plano). Se falhar, a tela mostra o motivo e um botão **Fechar**. Não é preciso nada no app novo para ter essa tela.
 
 A Central relê o catálogo a cada verificação (a cada 30 min ou em "Procurar atualizações"), então **não é preciso publicar uma versão nova dela** para aparecer um app novo. Sem internet, ela usa a última cópia do catálogo que baixou.
 
-Cada entrada é conferida e, se tiver erro, é ignorada (as outras continuam valendo) e o motivo vai para o registro: `id` só com letras minúsculas, números e hífen, sem repetir; `nome`, `repo` (`dono/repositório`) e `executavel` obrigatórios; `executavel` é só o nome do `.exe`, sem pastas; `icone` precisa ser `https://`. Se o arquivo vier sem a lista `apps`, a Central mantém a última cópia boa.
+Cada entrada é conferida e, se tiver erro, é ignorada (as outras continuam valendo) e o motivo vai para o registro: `id` só com letras minúsculas, números e hífen, sem repetir; `nome`, `repo` (`dono/repositório`) e `executavel` obrigatórios; `executavel` é só o nome do `.exe`, sem pastas; `icone` e `tela` precisam ser `https://`. Se o arquivo vier sem a lista `apps`, a Central mantém a última cópia boa.
 
 ## Quando algo dá errado
 
