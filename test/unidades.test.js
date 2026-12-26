@@ -244,7 +244,7 @@ test('latest.yml sem resposta desiste no prazo', async () => {
 });
 
 test('catálogo: entradas inválidas são descartadas sem derrubar as outras', () => {
-  const ok = { id: 'prosa', nome: 'Prosa', repo: 'hdldev123/prosa-releases', executavel: 'Prosa.exe', icone: 'https://x/p.png' };
+  const ok = { id: 'prosa', nome: 'Prosa', repo: 'hdldev123/prosa-releases', executavel: 'Prosa.exe', icone: 'https://x/p.png', tela: 'https://x/tela.webp' };
   const { apps, problemas } = validateCatalog({
     apps: [
       ok,
@@ -254,12 +254,13 @@ test('catálogo: entradas inválidas são descartadas sem derrubar as outras', (
       { ...ok, id: 'sem-repo', repo: 'https://github.com/x/y' },
       { ...ok, id: 'Maiusculo' },
       { ...ok, id: 'icone', icone: 'javascript:alert(1)' },
+      { ...ok, id: 'tela', tela: 'http://x/tela.webp' }, // imagem da tela sem https
       { ...ok, id: 'meu-app', nome: 'Meu App', executavel: 'Meu App (x64).exe', nomeWindows: 'Meu App' },
       null,
     ],
   });
   assert.deepEqual(apps.map((a) => a.id), ['prosa', 'meu-app']);
-  assert.equal(problemas.length, 7);
+  assert.equal(problemas.length, 8);
   assert.match(problemas[0], /entrada 2 \(prosa\): id repetido/);
   assert.match(problemas[1], /executavel/);
   assert.match(problemas[2], /executavel/);

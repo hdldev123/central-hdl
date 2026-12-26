@@ -8,337 +8,278 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <!-- tela de carregamento: some quando o catálogo e os apps instalados terminam de carregar -->
-  <div id="boot" class="boot" role="status" aria-live="polite" aria-label="Inicializando a Central HDL">
-    <div class="boot-scan" aria-hidden="true"></div>
-    <span class="boot-canto c1" aria-hidden="true"></span><span class="boot-canto c2" aria-hidden="true"></span>
-    <span class="boot-canto c3" aria-hidden="true"></span><span class="boot-canto c4" aria-hidden="true"></span>
-    <div class="boot-topo mono"><span>HDL // CENTRAL DE APLICATIVOS</span><span id="boot-versao"></span></div>
-
-    <div class="boot-centro">
-      <div class="boot-anel" aria-hidden="true">
-        <svg class="gira-rev" viewBox="0 0 176 176"><circle cx="88" cy="88" r="85" fill="none" stroke="#2A3646" stroke-width="1.5" stroke-dasharray="2 7"/></svg>
-        <svg viewBox="0 0 176 176"><circle cx="88" cy="88" r="72" fill="none" stroke="#18212D" stroke-width="3"/></svg>
-        <svg class="gira" viewBox="0 0 176 176"><circle cx="88" cy="88" r="72" fill="none" stroke="#3DD6F5" stroke-width="3" stroke-linecap="round" stroke-dasharray="70 383"/><circle cx="88" cy="16" r="3.5" fill="#3DD6F5"/></svg>
-        <div class="logo logo-g"><span>HDL</span><i class="pulsa"></i></div>
-      </div>
-      <div class="boot-titulo">
-        <h1>Central HDL</h1>
-        <div class="mono boot-sub"><span id="boot-frase">inicializando ambiente</span><span class="cursor">_</span></div>
-      </div>
-      <div class="terminal">
-        <div class="terminal-cab mono"><i></i><i></i><i></i><span>boot.log</span></div>
-        <ol id="boot-log" class="terminal-corpo mono"></ol>
-      </div>
-      <div class="boot-progresso">
-        <div class="mono boot-linha"><span id="boot-etapa">INICIALIZANDO</span><b><span id="boot-pct">000</span><em>%</em></b></div>
-        <div id="boot-barra" class="segmentos" role="progressbar" aria-label="Progresso da inicialização" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
-      </div>
-    </div>
-
-    <div class="boot-rodape mono"><span>© HDL Soluções</span><span><i class="ponto pulsa"></i>repositório HDL</span></div>
-  </div>
-
-  <!-- tela de entrada: aparece depois da tela de carregamento quando não há sessão -->
-  <section id="entrada" class="entrada" aria-label="Conta HDL" hidden>
-    <span class="boot-canto c1" aria-hidden="true"></span><span class="boot-canto c2" aria-hidden="true"></span>
-    <span class="boot-canto c3" aria-hidden="true"></span><span class="boot-canto c4" aria-hidden="true"></span>
-    <div class="boot-topo mono"><span>HDL // CONTA HDL</span><span id="entrada-versao"></span></div>
-
-    <form id="form-entrar" class="entrada-caixa" novalidate>
-      <div class="logo logo-p"><span>HDL</span><i></i></div>
-      <div class="entrada-cab">
-        <span class="mono sobrancelha">// ACESSO</span>
-        <h1 id="entrada-titulo">Entrar na Central HDL</h1>
-        <p>Use a mesma conta do Prosa. Ela vale para todos os aplicativos HDL.</p>
-      </div>
-      <label class="campo"><span>E-mail</span><input id="entrada-email" type="email" autocomplete="username" spellcheck="false" required></label>
-      <label class="campo"><span>Senha</span><input id="entrada-senha" type="password" autocomplete="current-password" required></label>
-      <p id="entrada-erro" class="entrada-erro" role="alert" hidden></p>
-      <button id="entrada-botao" class="btn" type="submit">Entrar</button>
-      <div class="entrada-ajuda">
-        <button id="esqueci" class="link-btn" type="button" aria-expanded="false" aria-controls="esqueci-txt">Esqueci minha senha</button>
-        <p id="esqueci-txt" hidden>Peça a um administrador da HDL para redefinir sua senha.</p>
-        <p>Recebeu um convite? <button id="ir-cadastro" class="link-btn inline" type="button">Criar minha conta</button></p>
-        <p>Sem convite? Peça a um administrador da HDL.</p>
-      </div>
-    </form>
-
-    <form id="form-cadastro" class="entrada-caixa form-largo" novalidate hidden>
-      <div class="entrada-cab">
-        <span class="mono sobrancelha">// CONVITE</span>
-        <h1>Criar minha conta</h1>
-        <p>Use o e-mail e o código do convite que você recebeu. A conta vale para todos os aplicativos HDL.</p>
-      </div>
-      <div class="campos-2">
-        <label class="campo"><span>E-mail do convite</span><input id="cad-email" type="email" autocomplete="email" spellcheck="false" required></label>
-        <label class="campo"><span>Código do convite</span><input id="cad-codigo" class="mono" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX" required></label>
-        <label class="campo"><span>Nome</span><input id="cad-nome" autocomplete="given-name" maxlength="40" required></label>
-        <label class="campo"><span>Sobrenome</span><input id="cad-sobrenome" autocomplete="family-name" maxlength="60" required></label>
-      </div>
-      <label class="campo"><span>Nome de usuário</span><input id="cad-usuario" autocomplete="username" spellcheck="false" maxlength="32" placeholder="ex.: ana.lima" required></label>
-      <label class="campo"><span>Senha <small>(pelo menos 8 caracteres)</small></span><input id="cad-senha" type="password" autocomplete="new-password" minlength="8" required></label>
-      <p id="cad-erro" class="entrada-erro" role="alert" hidden></p>
-      <button id="cad-botao" class="btn" type="submit">Criar conta</button>
-      <div class="entrada-ajuda">
-        <p>O nome de usuário aparece nas menções do Prosa, como @ana. Depois de criada, a conta aguarda a aprovação de um administrador.</p>
-        <p>Já tem conta? <button id="ir-entrar" class="link-btn inline" type="button">Entrar</button></p>
-      </div>
-    </form>
-
-    <div id="painel-situacao" class="entrada-caixa" hidden>
-      <div id="situacao-icone" class="situacao-icone" aria-hidden="true"></div>
-      <div class="entrada-cab">
-        <span id="situacao-sobrancelha" class="mono sobrancelha"></span>
-        <h1 id="situacao-titulo"></h1>
-        <p id="situacao-texto"></p>
-      </div>
-      <button id="situacao-verificar" class="btn" type="button">Verificar agora</button>
-      <button id="situacao-sair" class="btn btn-sec" type="button">Sair desta conta</button>
-    </div>
-
-    <div class="boot-rodape mono"><span>© HDL Soluções</span><span><i class="ponto"></i>conexão segura</span></div>
-  </section>
-
-  <div id="casca" class="casca">
-    <nav class="lateral" aria-label="Navegação principal">
-      <div class="marca">
-        <div class="logo logo-p"><span>HDL</span><i></i></div>
-        <div class="marca-txt"><b>Central HDL</b><small class="mono" id="marca-versao"></small></div>
-      </div>
-
-      <div class="secao">
-        <span class="rotulo mono">BIBLIOTECA</span>
-        <button type="button" class="nav" data-filtro="todos" aria-current="page">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-          <span>Todos os apps</span><small id="n-todos" class="mono"></small>
-        </button>
-        <button type="button" class="nav" data-filtro="instalados">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
-          <span>Instalados</span><small id="n-instalados" class="mono"></small>
-        </button>
-        <button type="button" class="nav" data-filtro="atualizacoes">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 4v5h-5"/></svg>
-          <span>Atualizações</span><small id="n-atualizacoes" class="selo mono" hidden></small>
-        </button>
-      </div>
-
-      <div id="secao-equipe" class="secao" hidden>
-        <span class="rotulo mono">EQUIPE</span>
-        <button type="button" class="nav" data-filtro="mural">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/></svg>
-          <span>Mural</span><small id="n-mural" class="selo mono" hidden></small>
-        </button>
-        <button type="button" class="nav" data-filtro="perfis">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.5a5 5 0 0 1 5.5 5"/></svg>
-          <span>Perfis</span>
-        </button>
-      </div>
-
-      <div id="secao-admin" class="secao" hidden>
-        <span class="rotulo mono">ADMINISTRAÇÃO</span>
-        <button type="button" class="nav" data-filtro="pessoas">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          <span>Pessoas</span><small id="n-pendentes" class="selo mono" hidden></small>
-        </button>
-      </div>
-
-      <div class="lateral-fim">
-        <div id="conta-card" class="conta-card" hidden>
-          <span id="conta-avatar" class="avatar" aria-hidden="true"></span>
-          <button id="abrir-perfil" class="conta-txt conta-perfil" type="button" title="Meu perfil" aria-label="Abrir meu perfil"><b id="conta-nome"></b><small id="conta-usuario" class="mono"></small></button>
-          <button id="sair" class="icone-btn" type="button" title="Sair da conta" aria-label="Sair da conta">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>
-          </button>
+  <!-- a Central: só recebe foco depois do carregamento e com a conta ativa (ver atualizarEntrada em app.js) -->
+  <div id="palco" class="palco" inert>
+    <header class="cabecalho">
+      <b>HDL</b>
+      <nav class="menu-principal" aria-label="Principal">
+        <button type="button" data-ir="apps" aria-current="page">Apps<small id="n-apps" class="selo" hidden></small></button>
+        <button type="button" data-ir="mural" hidden>Mural<small id="n-mural" class="selo" hidden></small></button>
+        <button type="button" data-ir="perfis" hidden>Perfis</button>
+        <button type="button" data-ir="pessoas" hidden>Pessoas<small id="n-pendentes" class="selo" hidden></small></button>
+        <button type="button" data-ir="config">Configurações</button>
+      </nav>
+      <div id="conta" class="conta" hidden>
+        <button id="conta-botao" class="conta-botao" type="button" aria-expanded="false" aria-controls="conta-menu"></button>
+        <div id="conta-menu" class="janela conta-menu" hidden>
+          <div class="conta-quem"><span id="conta-avatar"></span><span><b id="conta-nome"></b><small id="conta-usuario"></small></span></div>
+          <button id="abrir-perfil" type="button">Meu perfil</button>
+          <button id="sair" type="button">Sair da conta</button>
         </div>
-        <div class="central-card">
-          <div class="mono central-cab"><i id="central-ponto" class="ponto pulsa"></i><span id="central-rotulo">CENTRAL</span></div>
-          <span id="central-status" class="central-status" aria-live="polite"></span>
-          <button id="central-atualizar" class="link-btn" type="button" hidden>Procurar atualização da Central</button>
-        </div>
-        <button id="abrir-config" type="button" class="nav">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          <span>Configurações</span>
-        </button>
       </div>
-    </nav>
+    </header>
+    <div id="faixa-central" class="faixa" role="status" hidden></div>
 
-    <main class="principal">
-      <div id="faixa-central" class="faixa" hidden></div>
-
-      <div class="ferramentas">
-        <label class="busca">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input id="busca" type="search" placeholder="Buscar aplicativos, categorias…" aria-label="Buscar aplicativos">
-          <kbd class="mono">Ctrl K</kbd>
-        </label>
-        <button id="verificar" class="btn btn-sec" type="button">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 4v5h-5"/></svg>
-          Procurar atualizações
-        </button>
-        <button id="atualizar-tudo" class="btn" type="button" hidden>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M6 10l6 6 6-6M5 20h14"/></svg>
-          <span>Atualizar tudo</span>
-        </button>
-        <button id="tudo-em-dia" class="btn btn-ok" type="button" disabled hidden>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>
-          Tudo atualizado
-        </button>
-      </div>
-
-      <header class="cabecalho">
-        <div>
-          <span id="sobrancelha" class="mono sobrancelha">// CATÁLOGO HDL</span>
-          <h1 id="titulo">Todos os aplicativos</h1>
+    <main>
+      <section id="tela-apps" class="tela" aria-label="Aplicativos">
+        <div class="espaco"><div id="giro" class="giro"></div></div>
+        <div class="coluna">
+          <div class="achar">
+            <label class="busca"><span id="busca-icone"></span><input id="busca" type="search" placeholder="Buscar aplicativos" aria-label="Buscar aplicativos" autocomplete="off" spellcheck="false"><kbd>Ctrl K</kbd></label>
+            <div class="abas" role="group" aria-label="Mostrar">
+              <button type="button" data-filtro="todos" aria-pressed="true">Todos<small id="n-todos"></small></button>
+              <button type="button" data-filtro="instalados" aria-pressed="false">Instalados<small id="n-instalados"></small></button>
+              <button type="button" data-filtro="atualizacoes" aria-pressed="false">Atualizações<small id="n-atualizacoes"></small></button>
+            </div>
+          </div>
+          <div id="ficha" class="ficha" aria-live="polite"></div>
         </div>
-        <div class="chips mono"><span id="chip-instalados"></span><span id="chip-atualizacoes"></span></div>
-      </header>
-
-      <div id="destaques" class="destaques"></div>
-
-      <section id="biblioteca" class="biblioteca" aria-label="Aplicativos">
-        <h2 class="mono rotulo">APLICATIVOS</h2>
-        <div id="lista" class="grade"></div>
+        <div id="pe" class="pe">
+          <div id="nomes" class="nomes" role="group" aria-label="Aplicativos"></div>
+          <button id="verificar" class="btn" type="button" title="Procurar atualizações"><span class="so-icone"></span><span id="verificar-txt">Procurar atualizações</span></button>
+          <button id="atualizar-tudo" class="btn forte" type="button" hidden></button>
+          <span id="tudo-em-dia" class="btn feito" hidden><span class="so-icone"></span>Tudo atualizado</span>
+        </div>
       </section>
 
-      <section id="equipe" class="equipe" aria-label="Equipe" hidden></section>
+      <!-- Mural e Perfis: montados por mural.js -->
+      <section id="tela-mural" class="tela" aria-label="Mural" hidden></section>
+      <section id="tela-perfis" class="tela" aria-label="Perfis" hidden></section>
 
-      <section id="pessoas" class="pessoas" aria-label="Pessoas" hidden>
-        <div class="subabas" role="tablist" aria-label="Administração">
-          <button type="button" role="tab" id="aba-pessoas" data-pessoas-aba="pessoas" aria-controls="painel-pessoas" aria-selected="true">Pessoas<small id="n-pendentes-aba" class="selo mono" hidden></small></button>
-          <button type="button" role="tab" id="aba-apps" data-pessoas-aba="apps" aria-controls="painel-apps" aria-selected="false" tabindex="-1">Apps</button>
-          <button type="button" role="tab" id="aba-convites" data-pessoas-aba="convites" aria-controls="painel-convites" aria-selected="false" tabindex="-1">Convites</button>
-          <button type="button" role="tab" id="aba-inativas" data-pessoas-aba="inativas" aria-controls="painel-inativas" aria-selected="false" tabindex="-1">Inativas</button>
+      <section id="tela-pessoas" class="tela" aria-label="Pessoas" hidden>
+        <div id="folhas-pessoas" class="fila">
+          <section class="janela folha" data-k="pessoas">
+            <button type="button" class="barra"><b>Pessoas</b><small id="n-pendentes-aba" class="selo" hidden></small></button>
+            <div class="corpo"><div class="rolagem">
+              <p class="erro pessoas-erro" role="alert" hidden></p>
+              <h2>Aguardando aprovação</h2>
+              <div id="lista-pendentes"></div>
+              <div class="titulo-acao"><h2>Membros</h2><button id="btn-migrar-emails" class="btn" type="button" hidden>Migrar e-mails</button></div>
+              <div id="lista-membros"></div>
+            </div></div>
+          </section>
+          <section class="janela folha" data-k="apps">
+            <button type="button" class="barra"><b>Apps</b></button>
+            <div class="corpo"><div class="rolagem">
+              <p class="erro pessoas-erro" role="alert" hidden></p>
+              <p class="nota">Cada app é livre para todos ou restrito a quem você marcar. A regra vale também para os apps, que conferem de novo no banco.</p>
+              <div id="lista-apps"></div>
+            </div></div>
+          </section>
+          <section class="janela folha" data-k="convites">
+            <button type="button" class="barra"><b>Convites</b></button>
+            <div class="corpo"><div class="rolagem">
+              <p class="erro pessoas-erro" role="alert" hidden></p>
+              <div class="titulo-acao"><p>Convide pelo e-mail. A pessoa cria a conta na Central com o código do convite e fica aguardando até você aprovar.</p><button id="btn-convidar" class="btn forte" type="button">Novo convite</button></div>
+              <h2>Convites dos últimos 30 dias</h2>
+              <div id="lista-convites"></div>
+            </div></div>
+          </section>
+          <section class="janela folha" data-k="inativas">
+            <button type="button" class="barra"><b>Inativas</b></button>
+            <div class="corpo"><div class="rolagem">
+              <p class="erro pessoas-erro" role="alert" hidden></p>
+              <p class="nota">Contas removidas ou recusadas. Reativar devolve a conta à HDL com o cargo escolhido; os acessos aos apps precisam ser dados de novo.</p>
+              <div id="lista-inativas"></div>
+            </div></div>
+          </section>
         </div>
-        <p id="pessoas-erro" class="entrada-erro" role="alert" hidden></p>
-        <p id="pessoas-aviso" class="aviso-ok" role="status" hidden></p>
+      </section>
 
-        <div id="painel-pessoas" class="painel-pessoas" role="tabpanel" aria-labelledby="aba-pessoas">
-          <h2 class="mono rotulo">AGUARDANDO APROVAÇÃO</h2>
-          <div id="lista-pendentes" class="lista-pessoas"></div>
-          <div class="rotulo-linha">
-            <h2 class="mono rotulo">MEMBROS</h2>
-            <button id="btn-migrar-emails" class="btn btn-p btn-sec" type="button" hidden>Migrar e-mails</button>
+      <section id="tela-config" class="tela" aria-label="Configurações" hidden>
+        <div class="coluna larga">
+          <div id="lado-config" class="ficha">
+            <h1>Central HDL</h1>
+            <p id="central-status" aria-live="polite"></p>
+            <p class="situacao"><i id="central-ponto" class="ponto novo" hidden></i><span id="central-versao"></span></p>
+            <div class="acoes"><button id="central-atualizar" class="btn" type="button" hidden>Procurar atualização da Central</button></div>
           </div>
-          <div id="lista-membros" class="lista-pessoas"></div>
-        </div>
-
-        <div id="painel-apps" class="painel-pessoas" role="tabpanel" aria-labelledby="aba-apps" hidden>
-          <p class="pessoas-intro">Cada app é livre para todos ou restrito a quem você marcar. A regra vale também para os apps, que conferem de novo no banco.</p>
-          <div id="lista-apps" class="lista-pessoas"></div>
-        </div>
-
-        <div id="painel-convites" class="painel-pessoas" role="tabpanel" aria-labelledby="aba-convites" hidden>
-          <div class="pessoas-acoes">
-            <p>Convide pelo e-mail. A pessoa cria a conta na Central com o código do convite e fica aguardando até você aprovar.</p>
-            <button id="btn-convidar" class="btn" type="button">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-              Novo convite
-            </button>
+          <div id="lado-perfil" class="ficha" hidden>
+            <span id="perfil-avatar"></span>
+            <h1 id="perfil-exibicao"></h1>
+            <p id="perfil-texto"></p>
+            <p id="perfil-usuario" class="situacao"></p>
           </div>
-          <h2 class="mono rotulo">CONVITES DOS ÚLTIMOS 30 DIAS</h2>
-          <div id="lista-convites" class="lista-pessoas"></div>
         </div>
-
-        <div id="painel-inativas" class="painel-pessoas" role="tabpanel" aria-labelledby="aba-inativas" hidden>
-          <p class="pessoas-intro">Contas removidas ou recusadas. Reativar devolve a conta à HDL com o cargo escolhido; os acessos aos apps precisam ser dados de novo.</p>
-          <div id="lista-inativas" class="lista-pessoas"></div>
+        <div id="folhas-config" class="fila ao-lado curta">
+          <section class="janela folha" data-k="config">
+            <button type="button" class="barra"><b>Configurações</b></button>
+            <div class="corpo"><div class="rolagem">
+              <label class="linha"><span><b>Atualizar apps automaticamente</b><small>Instala novas versões em segundo plano. Apps abertos não são interrompidos: você recebe um aviso.</small></span><input type="checkbox" role="switch" class="chave" id="cfg-auto" aria-label="Atualizar apps automaticamente"></label>
+              <label class="linha"><span><b>Iniciar com o Windows</b><small>A Central fica na bandeja e mantém tudo atualizado.</small></span><input type="checkbox" role="switch" class="chave" id="cfg-login" aria-label="Iniciar com o Windows"></label>
+              <div class="linha" id="cfg-skills" aria-live="polite"><span><b>Skills do Claude Code</b><small id="cfg-skills-estado">Verificando…</small><small id="cfg-skills-dica" hidden></small></span><mark id="cfg-skills-marca" hidden></mark></div>
+              <div class="linha"><span><b>Registros</b><small>Os arquivos que a equipe da HDL pede quando algo dá errado.</small></span><button id="abrir-registros" class="btn" type="button">Abrir pasta de registros</button></div>
+            </div></div>
+          </section>
+          <section class="janela folha" data-k="perfil">
+            <button type="button" class="barra"><b>Meu perfil</b><small id="perfil-rascunho" class="selo" hidden>Não salvo</small></button>
+            <div class="corpo"><form id="form-perfil" class="rolagem" novalidate>
+              <div class="campos-2">
+                <label class="campo">Nome<input id="perfil-nome" autocomplete="given-name" maxlength="40" required></label>
+                <label class="campo">Sobrenome<input id="perfil-sobrenome" autocomplete="family-name" maxlength="60" required></label>
+                <label class="campo"><span>Data de nascimento <small id="perfil-idade"></small></span><input id="perfil-nascimento" type="date" min="1900-01-01" required></label>
+                <label class="campo"><span>E-mail <small>(o do login)</small></span><input id="perfil-email" type="email" readonly></label>
+              </div>
+              <label class="campo"><span>Bio <small id="perfil-bio-conta"></small></span><textarea id="perfil-bio" rows="2" maxlength="100" placeholder="Uma frase sobre você, seu papel ou no que trabalha"></textarea></label>
+              <label class="linha"><span><b>Exibir meu e-mail e idade</b><small>Desligado, só você e os administradores da HDL veem esses dados.</small></span><input type="checkbox" role="switch" class="chave" id="perfil-contato" aria-label="Exibir meu e-mail e idade"></label>
+              <p id="perfil-erro" class="erro" role="alert" hidden></p>
+              <div class="rodape"><button id="perfil-cancelar" class="btn" type="button">Cancelar</button><button id="perfil-salvar" class="btn forte" type="submit">Salvar perfil</button></div>
+            </form></div>
+          </section>
         </div>
+        <footer class="assinatura"><span>© HDL Soluções</span><span class="versao-central"></span></footer>
       </section>
     </main>
   </div>
 
-  <dialog id="config">
-    <form method="dialog">
-      <span class="mono sobrancelha">// PREFERÊNCIAS</span>
-      <h2>Configurações</h2>
-      <label class="alternador"><span><b>Atualizar apps automaticamente</b><small>Instala novas versões em segundo plano. Apps abertos não são interrompidos: você recebe um aviso.</small></span><input type="checkbox" role="switch" id="cfg-auto"></label>
-      <label class="alternador"><span><b>Iniciar com o Windows</b><small>A Central fica na bandeja e mantém tudo atualizado.</small></span><input type="checkbox" role="switch" id="cfg-login"></label>
-      <div class="bloco-info" id="cfg-skills" aria-live="polite"><b>Skills do Claude Code</b><span id="cfg-skills-estado" class="bloco-info-estado">Verificando…</span><small id="cfg-skills-dica" hidden></small></div>
-      <div class="dlg-rodape"><button id="abrir-registros" class="link-btn" type="button">Abrir pasta de registros</button><button class="btn" value="ok">Fechar</button></div>
-    </form>
-  </dialog>
-  <dialog id="dlg-convite" aria-labelledby="convite-titulo">
-    <form id="form-convite" novalidate>
-      <span class="mono sobrancelha">// CONVITE</span>
+  <!-- entrada: aparece depois do carregamento quando não há sessão ou a conta ainda não está ativa -->
+  <section id="entrada" class="cobertura" aria-label="Conta HDL" hidden>
+    <header class="cabecalho"><b>HDL</b></header>
+    <div class="tela">
+      <div class="coluna larga">
+        <div class="ficha" data-painel="entrar">
+          <h1>Entrar na Central HDL</h1>
+          <p>Use a mesma conta do Prosa. Ela vale para todos os aplicativos HDL.</p>
+        </div>
+        <div class="ficha" data-painel="cadastro" hidden>
+          <h1>Criar minha conta</h1>
+          <p>Use o e-mail e o código do convite que você recebeu. A conta vale para todos os aplicativos HDL.</p>
+          <p>Já tem conta? <button id="ir-entrar" class="link" type="button">Entrar</button></p>
+        </div>
+        <div class="ficha" data-painel="situacao" hidden>
+          <h1 id="situacao-titulo"></h1>
+          <p id="situacao-texto" role="status"></p>
+          <div class="acoes"><button id="situacao-verificar" class="btn forte" type="button">Verificar agora</button><button id="situacao-sair" class="btn" type="button">Sair desta conta</button></div>
+        </div>
+      </div>
+      <div class="fila porta">
+        <div class="folha contorno k5"></div><div class="folha contorno k4"></div><div class="folha contorno k3"></div><div class="folha contorno k2"></div><div class="folha contorno k1"></div>
+        <section class="janela folha k0">
+          <div class="barra"><b id="entrada-janela">Conta HDL</b><em><mark id="situacao-marca" hidden></mark></em></div>
+          <form id="form-entrar" class="corpo rolagem" data-painel="entrar" novalidate>
+            <label class="campo">E-mail<input id="entrada-email" type="email" autocomplete="username" spellcheck="false" required></label>
+            <label class="campo">Senha<input id="entrada-senha" type="password" autocomplete="current-password" required></label>
+            <p id="entrada-erro" class="erro" role="alert" hidden></p>
+            <button id="entrada-botao" class="btn forte inteiro" type="submit">Entrar</button>
+            <div class="ajuda">
+              <button id="esqueci" class="link" type="button" aria-expanded="false" aria-controls="esqueci-txt">Esqueci minha senha</button>
+              <p id="esqueci-txt" hidden>Peça a um administrador da HDL para redefinir sua senha.</p>
+              <p>Recebeu um convite? <button id="ir-cadastro" class="link" type="button">Criar minha conta</button></p>
+              <p>Sem convite? Peça a um administrador da HDL.</p>
+            </div>
+          </form>
+          <form id="form-cadastro" class="corpo rolagem" data-painel="cadastro" novalidate hidden>
+            <div class="campos-2">
+              <label class="campo">E-mail do convite<input id="cad-email" type="email" autocomplete="email" spellcheck="false" required></label>
+              <label class="campo">Código do convite<input id="cad-codigo" class="numerico" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX" required></label>
+              <label class="campo">Nome<input id="cad-nome" autocomplete="given-name" maxlength="40" required></label>
+              <label class="campo">Sobrenome<input id="cad-sobrenome" autocomplete="family-name" maxlength="60" required></label>
+              <label class="campo">Nome de usuário<input id="cad-usuario" autocomplete="username" spellcheck="false" maxlength="32" placeholder="ex.: ana.lima" required></label>
+              <label class="campo">Senha<input id="cad-senha" type="password" autocomplete="new-password" minlength="8" placeholder="Pelo menos 8 caracteres" required></label>
+            </div>
+            <p id="cad-erro" class="erro" role="alert" hidden></p>
+            <button id="cad-botao" class="btn forte inteiro" type="submit">Criar conta</button>
+            <div class="ajuda"><p>O nome de usuário aparece nas menções do Prosa, como @ana. Depois de criada, a conta aguarda a aprovação de um administrador.</p></div>
+          </form>
+          <div id="painel-situacao" class="corpo rolagem" data-painel="situacao" hidden></div>
+        </section>
+      </div>
+      <footer class="assinatura"><span>© HDL Soluções</span><span class="versao-central"></span></footer>
+    </div>
+  </section>
+
+  <!-- carregamento: cada etapa real é uma janela que chega; some quando o catálogo e os apps instalados terminam de carregar -->
+  <div id="boot" class="cobertura">
+    <header class="cabecalho"><b>HDL</b></header>
+    <div class="tela">
+      <div class="espaco"><div id="boot-etapas" class="giro"></div></div>
+      <div class="coluna larga">
+        <div class="ficha">
+          <h1 class="porcento" aria-hidden="true"><span id="boot-pct">0</span>%</h1>
+          <p id="boot-frase" role="status">Inicializando o ambiente</p>
+          <div id="boot-barra" class="progresso" role="progressbar" aria-label="Progresso da inicialização" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+        </div>
+      </div>
+      <footer class="assinatura"><span>© HDL Soluções</span><span class="versao-central"></span></footer>
+    </div>
+  </div>
+
+  <dialog id="dlg-convite" class="janela" aria-labelledby="convite-titulo">
+    <div class="barra"><b id="convite-barra">Convite</b><button type="button" class="fechar" aria-label="Fechar"></button></div>
+    <form id="form-convite" class="corpo" novalidate>
       <h2 id="convite-titulo">Convidar pessoa</h2>
-      <p class="dlg-texto">O convite vale 7 dias e só pode ser usado uma vez, com este e-mail.</p>
-      <label class="campo"><span>E-mail</span><input id="convite-email" type="email" spellcheck="false" required></label>
-      <label class="campo"><span>Papel na HDL</span>
+      <p>O convite vale 7 dias e só pode ser usado uma vez, com este e-mail.</p>
+      <label class="campo">E-mail<input id="convite-email" type="email" spellcheck="false" autocomplete="off" required></label>
+      <label class="campo">Papel na HDL
         <select id="convite-papel">
           <option value="member">Membro</option>
           <option value="guest">Convidado (acesso limitado)</option>
           <option value="admin">Administrador</option>
         </select>
       </label>
-      <fieldset class="campo-tags"><legend>Acesso aos apps restritos <small>(valem quando você aprovar a conta)</small></legend><div id="convite-tags" class="caixas-tags"></div></fieldset>
-      <p id="convite-erro" class="entrada-erro" role="alert" hidden></p>
-      <div class="dlg-rodape"><button id="convite-cancelar" class="btn btn-sec" type="button">Cancelar</button><button id="convite-gerar" class="btn" type="submit">Gerar convite</button></div>
+      <h3>Acesso aos apps restritos</h3>
+      <p class="nota">Valem quando você aprovar a conta.</p>
+      <div id="convite-tags" class="caixas" role="group" aria-label="Acesso aos apps restritos"></div>
+      <p id="convite-erro" class="erro" role="alert" hidden></p>
+      <div class="rodape"><button id="convite-cancelar" class="btn" type="button">Cancelar</button><button id="convite-gerar" class="btn forte" type="submit">Gerar convite</button></div>
     </form>
-    <div id="convite-pronto" hidden>
-      <span class="mono sobrancelha">// CONVITE CRIADO</span>
+    <div id="convite-pronto" class="corpo" hidden>
       <h2>Envie para a pessoa</h2>
-      <p class="dlg-texto" id="convite-para"></p>
-      <div class="codigo mono" id="convite-codigo"></div>
-      <p class="dlg-texto aviso">O código não aparece de novo. Se perder, revogue e crie outro convite.</p>
-      <div class="dlg-rodape"><button id="convite-copiar" class="btn btn-sec" type="button">Copiar mensagem com o código</button><button id="convite-ok" class="btn" type="button">Concluir</button></div>
+      <p id="convite-para"></p>
+      <output class="codigo" id="convite-codigo"></output>
+      <p class="nota">O código não aparece de novo. Se perder, revogue e crie outro convite.</p>
+      <div class="rodape"><button id="convite-copiar" class="btn" type="button">Copiar mensagem com o código</button><button id="convite-ok" class="btn forte" type="button">Concluir</button></div>
     </div>
   </dialog>
-  <dialog id="dlg-acessos" aria-labelledby="acessos-titulo">
-    <form id="form-acessos" novalidate>
-      <span class="mono sobrancelha">// ACESSO AOS APPS</span>
+
+  <dialog id="dlg-acessos" class="janela" aria-labelledby="acessos-titulo">
+    <div class="barra"><b>Acesso aos apps</b><button type="button" class="fechar" aria-label="Fechar"></button></div>
+    <form id="form-acessos" class="corpo" novalidate>
       <h2 id="acessos-titulo">Acessos</h2>
-      <p class="dlg-texto" id="acessos-texto"></p>
-      <div id="acessos-tags" class="caixas-tags"></div>
-      <p id="acessos-erro" class="entrada-erro" role="alert" hidden></p>
-      <div class="dlg-rodape"><button id="acessos-cancelar" class="btn btn-sec" type="button">Cancelar</button><button id="acessos-salvar" class="btn" type="submit">Salvar acessos</button></div>
+      <p id="acessos-texto"></p>
+      <div id="acessos-tags" class="caixas" role="group" aria-labelledby="acessos-titulo"></div>
+      <p id="acessos-erro" class="erro" role="alert" hidden></p>
+      <div class="rodape"><button id="acessos-cancelar" class="btn" type="button">Cancelar</button><button id="acessos-salvar" class="btn forte" type="submit">Salvar acessos</button></div>
     </form>
   </dialog>
-  <dialog id="dlg-emails" aria-labelledby="emails-titulo">
-    <form id="form-emails" novalidate>
-      <span class="mono sobrancelha">// E-MAIL DE LOGIN</span>
+
+  <dialog id="dlg-emails" class="janela larga" aria-labelledby="emails-titulo">
+    <div class="barra"><b>E-mail de login</b><button type="button" class="fechar" aria-label="Fechar"></button></div>
+    <form id="form-emails" class="corpo" novalidate>
       <h2 id="emails-titulo">Migrar e-mails</h2>
-      <p class="dlg-texto">A pessoa passa a entrar na Central e em todos os apps da HDL com o novo e-mail. A senha não muda. A Central avisa a pessoa por e-mail, no endereço novo e no antigo.</p>
-      <div id="emails-lista" class="emails-lista"></div>
-      <p id="emails-erro" class="entrada-erro" role="alert" hidden></p>
-      <div class="dlg-rodape"><button id="emails-cancelar" class="btn btn-sec" type="button">Cancelar</button><button id="emails-continuar" class="btn" type="submit">Continuar</button></div>
+      <p>A pessoa passa a entrar na Central e em todos os apps da HDL com o novo e-mail. A senha não muda. A Central avisa a pessoa por e-mail, no endereço novo e no antigo.</p>
+      <div id="emails-lista" class="emails"></div>
+      <p id="emails-erro" class="erro" role="alert" hidden></p>
+      <div class="rodape"><button id="emails-cancelar" class="btn" type="button">Cancelar</button><button id="emails-continuar" class="btn forte" type="submit">Continuar</button></div>
     </form>
-    <div id="emails-revisao" hidden>
-      <span class="mono sobrancelha">// CONFERÊNCIA</span>
+    <div id="emails-revisao" class="corpo" hidden>
       <h2>Confira antes de migrar</h2>
-      <ul id="emails-resumo" class="emails-resumo"></ul>
-      <p id="emails-erro-revisao" class="entrada-erro" role="alert" hidden></p>
-      <div class="dlg-rodape"><button id="emails-voltar" class="btn btn-sec" type="button">Voltar</button><button id="emails-confirmar" class="btn" type="button">Migrar e-mails</button></div>
+      <ul id="emails-resumo" class="trocas"></ul>
+      <p id="emails-erro-revisao" class="erro" role="alert" hidden></p>
+      <div class="rodape"><button id="emails-voltar" class="btn" type="button">Voltar</button><button id="emails-confirmar" class="btn forte" type="button">Migrar e-mails</button></div>
     </div>
   </dialog>
-  <dialog id="dlg-perfil" class="dlg-perfil" aria-labelledby="perfil-titulo">
-    <form id="form-perfil" novalidate>
-      <span class="mono sobrancelha">// CONTA HDL</span>
-      <h2 id="perfil-titulo">Meu perfil</h2>
-      <p class="dlg-texto" id="perfil-texto">É o mesmo perfil em todos os aplicativos da HDL: é assim que as pessoas encontram você ao escolher participantes e responsáveis.</p>
-      <div class="perfil-cab">
-        <span id="perfil-avatar" class="avatar perfil-avatar" aria-hidden="true"></span>
-        <div class="perfil-id"><b id="perfil-exibicao"></b><small id="perfil-usuario" class="mono"></small></div>
-      </div>
-      <div class="campos-2">
-        <label class="campo"><span>Nome</span><input id="perfil-nome" autocomplete="given-name" maxlength="40" required></label>
-        <label class="campo"><span>Sobrenome</span><input id="perfil-sobrenome" autocomplete="family-name" maxlength="60" required></label>
-        <label class="campo"><span>Data de nascimento <small id="perfil-idade"></small></span><input id="perfil-nascimento" type="date" min="1900-01-01" required></label>
-        <label class="campo"><span>E-mail <small>(o do login)</small></span><input id="perfil-email" type="email" readonly></label>
-      </div>
-      <label class="campo"><span>Bio <small id="perfil-bio-conta" aria-live="polite"></small></span><textarea id="perfil-bio" rows="2" maxlength="100" placeholder="Uma frase sobre você, seu papel ou no que trabalha"></textarea></label>
-      <label class="alternador"><span><b>Exibir meu e-mail e idade</b><small>Desligado, só você e os administradores da HDL veem esses dados.</small></span><input type="checkbox" role="switch" id="perfil-contato"></label>
-      <p id="perfil-erro" class="entrada-erro" role="alert" hidden></p>
-      <div class="dlg-rodape"><button id="perfil-cancelar" class="btn btn-sec" type="button">Cancelar</button><button id="perfil-salvar" class="btn" type="submit">Salvar perfil</button></div>
-    </form>
+
+  <dialog id="dlg-confirmar" class="janela" aria-labelledby="confirmar-titulo" aria-describedby="confirmar-texto">
+    <div class="barra"><b>Confirmar</b><button type="button" class="fechar" aria-label="Fechar"></button></div>
+    <div class="corpo">
+      <h2 id="confirmar-titulo"></h2>
+      <p id="confirmar-texto"></p>
+      <div class="rodape"><button id="confirmar-cancelar" class="btn" type="button">Cancelar</button><button id="confirmar-ok" class="btn forte" type="button">Confirmar</button></div>
+    </div>
   </dialog>
-  <dialog id="dlg-confirmar-pessoas" aria-labelledby="confirmar-pessoas-titulo">
-    <span class="mono sobrancelha">// CONFIRMAR</span>
-    <h2 id="confirmar-pessoas-titulo"></h2>
-    <p class="dlg-texto" id="confirmar-pessoas-texto"></p>
-    <div class="dlg-rodape"><button id="confirmar-pessoas-cancelar" class="btn btn-sec" type="button">Cancelar</button><button id="confirmar-pessoas-ok" class="btn" type="button">Confirmar</button></div>
-  </dialog>
-  <div id="toasts" aria-live="polite"></div>
+
+  <div id="avisos" class="avisos" popover="manual" role="status"></div>
   <script type="module" src="app.js"></script>
 </body>
 </html>
