@@ -20,6 +20,14 @@ export function h(tag, attrs = {}, ...children) {
   return el;
 }
 
+/** Como h(), para o que vai dentro de um desenho (SVG). */
+export function svg(tag, attrs = {}, ...children) {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) if (v !== null && v !== undefined && v !== false) el.setAttribute(k, v);
+  el.append(...children.flat(Infinity).filter((c) => c !== null && c !== undefined && c !== false));
+  return el;
+}
+
 /** Troca os filhos sem perder o foco de quem usa o teclado: volta para o elemento de mesmo data-foco. */
 export function trocarFilhos(caixa, ...filhos) {
   const foco = caixa.contains(document.activeElement) ? document.activeElement.dataset.foco ?? '' : null;
@@ -46,17 +54,8 @@ const TRACOS = {
   gira: ['M21 12a9 9 0 1 1-2.64-6.36', 'M21 4v5h-5'],
 };
 
-export function icone(nome, tamanho = 18) {
-  const NS = 'http://www.w3.org/2000/svg';
-  const el = document.createElementNS(NS, 'svg');
-  for (const [k, v] of Object.entries({ class: 'icone', viewBox: '0 0 24 24', width: tamanho, height: tamanho, 'aria-hidden': 'true' })) el.setAttribute(k, v);
-  for (const d of TRACOS[nome]) {
-    const p = document.createElementNS(NS, 'path');
-    p.setAttribute('d', d);
-    el.append(p);
-  }
-  return el;
-}
+export const icone = (nome, tamanho = 18) => svg('svg', { class: 'icone', viewBox: '0 0 24 24', width: tamanho, height: tamanho, 'aria-hidden': 'true' },
+  TRACOS[nome].map((d) => svg('path', { d })));
 
 // ------------------------------------------------------------ textos
 export const mb = (n) => (n ? `${(n / 1048576).toFixed(0)} MB` : '');
@@ -98,6 +97,7 @@ export function enfileirar(caixa, ordem, mais = 3) {
     el.style.setProperty('--k', String(k < 0 ? mais + 1 : Math.min(k, mais + 1)));
     el.classList.toggle('longe', k < 0 || k > mais);
     el.classList.toggle('frente', k === 0);
+    el.classList.toggle('segunda', k === 2); // some nas janelas estreitas (ui/styles.css)
     const corpo = el.querySelector(':scope > .corpo');
     if (corpo) corpo.inert = k !== 0;
     el.querySelector(':scope > button.barra')?.setAttribute('aria-expanded', String(k === 0));

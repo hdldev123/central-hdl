@@ -31,6 +31,7 @@
 
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
+.so-leitor { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 body { margin: 0; height: 100vh; overflow: hidden; background: var(--fundo); color: #fff; font: 15px/1.45 "Onest", system-ui, sans-serif; user-select: none; }
 button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
 button { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
@@ -415,6 +416,81 @@ blockquote small:not(:first-child) { margin-top: 4px; }
 .acao[aria-pressed="true"] .icone { fill: currentColor; }
 .acao:disabled { color: var(--cinza); }
 
+/* Ranking: as torres ocupam a tela inteira, por baixo do texto e do cartão de quem está escolhido */
+#tela-mural[data-parte="ranking"] .coluna.lateral { width: min(38vw, 470px); }
+.torres { position: absolute; left: 0; top: calc(52px + var(--desce)); width: 100%; height: calc(100% - 52px - var(--desce)); z-index: 1; }
+.torres.vazia { visibility: hidden; }
+.torres text { fill: #fff; font-weight: 600; }
+.torres .nome { fill: var(--claro); font-weight: 400; }
+.torres .sigla { fill: var(--tinta); }
+.sombras { fill: #083b39; }
+.torre { cursor: pointer; outline: 0; --topo: #f6fbfa; --esq: #b3d5d1; --dir: #76aca7; --risco: #4f8a85; }
+.torre.eu { --topo: var(--amarelo); --esq: #e3ad22; --dir: #b98309; --risco: #8f6300; }
+.torre .topo, .bloco .topo { fill: var(--topo); }
+.torre .esq, .bloco .esq { fill: var(--esq); }
+.torre .dir, .bloco .dir { fill: var(--dir); }
+.torre .andares { fill: none; stroke: var(--risco); stroke-opacity: .55; }
+.torre .mastro { stroke: #fff; stroke-width: 2.5; }
+.torre .bandeira { fill: var(--amarelo); }
+.torre.eu .bandeira { fill: #fff; }
+.torre .base { fill: none; stroke: none; stroke-width: 2; }
+.torre[aria-pressed="true"] .base { stroke: #fff; }
+.torre:focus-visible .base { stroke: var(--amarelo); stroke-width: 3; }
+.torre:is(:hover, :focus-visible, [aria-pressed="true"]) .nome { fill: #fff; }
+.placar { margin-top: 16px; }
+.coluna .placar h1 { font-size: clamp(32px, 5vw, 72px); }
+.placar > p { margin-top: 10px; max-width: 360px; color: var(--claro); font-size: 16px; text-wrap: pretty; }
+.placar > .btn, .resumo > .btn { margin-top: 14px; }
+.placar > .erro, .resumo > .erro { color: #ffb4a8; }
+.opcoes { display: flex; gap: 14px; margin: 12px 0 0 -12px; width: max-content; }
+.da-equipe { margin-top: 14px; width: 300px; max-width: 100%; color: var(--claro); font-size: 14.5px; }
+.da-equipe b { color: #fff; }
+.da-equipe .progresso { margin-top: 8px; }
+.soltos { display: block; margin-top: 8px; }
+.quem { position: absolute; z-index: 4; right: var(--m); bottom: 24px; width: 288px; }
+.quem > .barra { height: 46px; padding: 0 14px; }
+.quem > .corpo { padding: 12px 16px 14px; border-top: 1px solid var(--traco); font-size: 14.5px; }
+.quem p { text-wrap: pretty; }
+.quem .inteiro { white-space: nowrap; }
+.quem .link { margin-top: 7px; }
+.dias { display: flex; gap: 6px; align-items: flex-end; min-height: 62px; margin-bottom: 10px; }
+.dias > div { flex: 1; text-align: center; line-height: 1.25; }
+.dias i { display: block; height: calc(var(--p) * 34px); min-height: 2px; margin-bottom: 4px; border-radius: 2px 2px 0 0; background: var(--fundo); }
+.dias b { display: block; }
+.dias small { color: var(--cinza); font-size: 13.5px; }
+.dias .depois { opacity: .5; }
+.dias > .total { align-self: center; text-align: left; }
+.dias .total b { font-size: 28px; letter-spacing: -.03em; line-height: 1.1; }
+
+/* Conquistas: a peça sobe na medida do que já foi feito */
+#tela-mural[data-parte="conquistas"] .coluna.lateral { width: min(27vw, 380px); }
+.resumo { flex: 1; display: flex; flex-direction: column; overflow: auto; scrollbar-width: none; padding-bottom: 24px; }
+.coluna .resumo h1 { margin-top: 18px; font-size: clamp(28px, 3.9vw, 54px); }
+.resumo > p { margin-top: 12px; color: var(--claro); font-size: 16px; text-wrap: pretty; }
+.resumo .campo { margin-top: 18px; }
+.resumo select { height: 40px; border: 0; border-radius: 7px; padding: 0 32px 0 12px; background-color: #fff; color: var(--tinta); }
+.resumo h2 { margin-top: auto; padding-top: 22px; }
+.semanas li { display: flex; align-items: center; gap: 11px; padding: 7px 0; line-height: 1.3; --fundo-item: var(--fundo); }
+.semanas li > span:not(.avatares) { flex: 1; }
+.semanas b { display: block; overflow-wrap: anywhere; }
+.semanas .avatares { position: relative; width: 30px; height: 30px; }
+.semanas .avatares .avatar + .avatar { position: absolute; left: 10px; top: 10px; margin: 0; }
+.semanas small { display: block; color: var(--claro); font-size: 13.5px; }
+.semanas em { font-size: 20px; font-weight: 600; letter-spacing: -.03em; }
+.pecas { position: absolute; z-index: 3; left: calc(var(--m) + max(min(27vw, 380px) + 4.5vw, 392px)); right: calc(var(--m) - 14px); top: calc(72px + var(--desce)); bottom: 16px; padding-right: 14px;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-content: space-evenly; gap: 14px 20px; overflow: auto; scrollbar-width: thin; scrollbar-color: #ffffff40 transparent; }
+.pecas li { line-height: 1.3; }
+.pecas .bloco { width: min(100%, 124px); margin-bottom: 4px; }
+.pecas b { display: block; }
+.pecas li:not(.tem) b { color: var(--claro); }
+.pecas small { display: block; color: var(--claro); font-size: 14px; }
+.bloco { overflow: visible; --topo: #2f6f6b; --esq: #235d5a; --dir: #1a4d4a; --marca: #cfe3e1; }
+.bloco.pronto { --topo: #f6fbfa; --esq: #b3d5d1; --dir: #76aca7; --marca: var(--tinta); }
+.bloco.pronto.eu { --topo: var(--amarelo); --esq: #e3ad22; --dir: #b98309; }
+.bloco .molde { fill: none; stroke: #fff6; stroke-dasharray: 3 3; }
+.bloco .marca { fill: none; stroke: var(--marca); stroke-width: 1.9; stroke-linejoin: round; stroke-linecap: round; }
+.bloco text { fill: var(--marca); stroke: none; font-weight: 700; }
+
 .perfil-topo { display: flex; align-items: flex-start; gap: 18px; }
 .perfil-topo > div { flex: 1; }
 .perfil-topo small { display: block; margin-top: 6px; color: var(--cinza); overflow-wrap: anywhere; }
@@ -422,6 +498,9 @@ blockquote small:not(:first-child) { margin-top: 4px; }
 .perfil-topo h1 { font-size: clamp(28px, 3.6vw, 46px); }
 .perfil .numeros { margin: 20px 0 0; gap: 8px 44px; }
 .perfil .numeros b { font-size: clamp(26px, 3vw, 34px); }
+.estante { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; width: 100%; margin: 18px 0 0; padding: 14px 14px 10px; border-radius: 9px; background: var(--fundo); }
+.estante:hover { background: #0a3b39; }
+.estante .bloco { width: 100%; }
 .perfil > .nota { margin-top: 18px; }
 .perfil-listas { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px 26px; margin-top: 22px; }
 .perfil-listas h2 { margin-bottom: 4px; }
@@ -485,6 +564,11 @@ body:has(#tela-mural:not([hidden])) .avisos:not(dialog[open] ~ *) { margin-left:
 .abertura-fim p.bom { color: #fff; }
 
 /* ------------------------------------------------------------ janela pequena (mínimo 760 × 520) */
+/* as abas do Mural passam da coluna da lista: as entregas descem uma linha e mostram uma janela a menos atrás */
+@media (max-width: 1060px) {
+  #tela-mural[data-parte="entregas"] .fila { --n: 2 !important; top: calc(114px + var(--desce) + var(--d)); }
+  #tela-mural[data-parte="entregas"] .folha.longe, #tela-mural[data-parte="entregas"] .folha.segunda { opacity: 0; visibility: hidden; }
+}
 @media (max-width: 900px) {
   :root { --m: 22px; --bar: 38px; }
   body { font-size: 14px; }
@@ -529,8 +613,27 @@ body:has(#tela-mural:not([hidden])) .avisos:not(dialog[open] ~ *) { margin-left:
   .coluna.lateral h1 { font-size: 28px; }
   .filtros select { padding: 0 20px 0 9px; font-size: 13.5px; background-position: right 7px center; background-size: 9px; }
   .perfil-topo .avatar { --t: 64px !important; }
+  .perfil .numeros { gap: 8px 22px; }
   .perfil .numeros b { font-size: 22px; }
+  .estante { gap: 2px; padding: 10px 8px 7px; }
+  #tela-mural[data-parte="ranking"] .coluna.lateral { width: 50vw; }
+  #tela-mural[data-parte="conquistas"] .coluna.lateral { width: 27vw; }
+  .pecas { left: calc(var(--m) + 27vw + 26px); top: calc(104px + var(--desce)); grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .perfil-listas { grid-template-columns: minmax(0, 1fr); }
+}
+/* o Ranking também aperta quando a janela é baixa, para as torres terem para onde subir (a mesma conta está em ui/ranking.js) */
+@media (max-width: 900px), (max-height: 660px) {
+  .placar { margin-top: 12px; }
+  .coluna .placar h1 { font-size: 28px; }
+  .placar > p { margin-top: 6px; max-width: 300px; font-size: 14px; }
+  .opcoes { gap: 2px; margin: 6px 0 0 -9px; }
+  .da-equipe { margin-top: 8px; width: 230px; font-size: 13.5px; line-height: 1.35; }
+  .da-equipe .progresso, .soltos { margin-top: 5px; }
+  .com-faixa :is(.da-equipe .progresso, .quantas) { display: none; } /* com a faixa, o que é só complemento dá lugar às torres */
+  .quem { width: 248px; bottom: 14px; }
+  .quem > .barra { height: 38px; }
+  .quem > .barra em span, .quem .dias { display: none; }
+  .quem > .corpo { padding: 9px 14px 11px; font-size: 13.5px; }
 }
 @media (min-width: 1400px) {
   :root { --m: 56px; --bar: 48px; }
@@ -539,6 +642,8 @@ body:has(#tela-mural:not([hidden])) .avisos:not(dialog[open] ~ *) { margin-left:
   .ficha h1 + p { font-size: 19px; }
   .achar { width: 540px; }
   .janela > .barra b { font-size: 18px; }
+  .placar > p { max-width: 430px; font-size: 18px; }
+  .quem { width: 310px; }
   .folha .rolagem { padding: 22px 28px 30px; }
   .abertura-txt { bottom: 52px; }
 }
