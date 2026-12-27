@@ -578,6 +578,7 @@ test('Mural: só ações da lista, com argumentos conferidos', () => {
   assert.deepEqual(chamadaDoMural('compartilhada', { conta: '@hdldev123', compartilhada: true }).args, { p_ident: 'hdldev123', p_shared: true });
   assert.deepEqual(chamadaDoMural('compartilhada', { conta: 'hdl@exemplo.com' }).args, { p_ident: 'hdl@exemplo.com', p_shared: false });
   assert.throws(() => chamadaDoMural('compartilhada', { conta: 'não vale' }), /GitHub ou um e-mail/);
+  assert.deepEqual(chamadaDoMural('ranking', { p_user: 1 }), { rpc: 'mural_ranking', args: {} }); // só leitura, sem argumentos
   assert.deepEqual(chamadaDoMural('reivindicar', { id: 9 }), { rpc: 'mural_claim_author', args: { p_id: 9 } });
   assert.deepEqual(chamadaDoMural('decidirAutoria', { id: 4, aprovar: true }).args, { p_request: 4, p_approve: true });
   assert.deepEqual(chamadaDoMural('definirAutores', { id: 9, pessoas: [2, '3', 2] }).args, { p_id: 9, p_users: [2, 3] });
@@ -618,6 +619,9 @@ test('Mural: chama a RPC certa com o token da pessoa', async () => {
   assert.equal(chamadas[0].auth, 'Bearer tok');
   await assert.rejects(mural(fetch, cfg, 'tok', 'mural_ingest', {}), /desconhecida/);
   assert.equal(chamadas.length, 1);
+  // Central publicada antes da migração: a função ainda não existe no banco
+  const semFuncao = async () => new Response(JSON.stringify({ code: 'PGRST202', message: 'Could not find the function public.mural_ranking without parameters in the schema cache' }), { status: 404 });
+  await assert.rejects(mural(semFuncao, cfg, 'tok', 'ranking', {}), /ainda não foi ligada no servidor da HDL/);
 });
 
 test('download aceita headers, SHA-256 em hex e confere o hash', async () => {

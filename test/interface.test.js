@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ler = (...partes) => fs.readFileSync(path.join(RAIZ, ...partes), 'utf8');
 const html = ler('ui', 'index.html');
-const SCRIPTS = ['app.js', 'mural.js', 'pecas.js'];
+const SCRIPTS = ['app.js', 'mural.js', 'pecas.js', 'placar.js', 'ranking.js'];
 const semComentarios = (js) => js.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '');
 
 test('interface: todo elemento pedido pelo id existe na página, e nenhum id se repete', () => {
