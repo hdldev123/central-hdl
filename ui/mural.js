@@ -1,6 +1,9 @@
-// Equipe na Central HDL: o Mural (blog interno das entregas) e os Perfis, cada um na própria tela.
+// Equipe na Central HDL: o Mural (ranking, entregas, conquistas e administração) e os Perfis, cada um na própria tela.
+// O desenho do ranking e das conquistas fica em ui/ranking.js.
 // Tudo entra como texto (nunca innerHTML). Quem decide o que cada pessoa vê é o banco: entrega de um
 // repositório sem acesso chega "trancada", só com autor, título, repositório e reações.
+import { conquistadas, contar, CONQUISTAS } from './placar.js';
+import { estante, montarRanking } from './ranking.js';
 import {
   avatar, avatarHdl, avatarVazio, confirmar, data, enfileirar, h, icone, iconeApp, iconeHdl, listar, montarFolhas, plural, rodada, toast, trocarFilhos,
 } from './pecas.js';
@@ -12,6 +15,7 @@ const ELOGIOS = [
   ['resolveu-o-cliente', 'Resolveu pro cliente'],
 ];
 const TIPO = { pr: 'PR', push: 'Commits', release: 'Release' };
+const RANKING_VELHO = 5 * 60 * 1000; // ao voltar para a Central, o ranking aberto há mais tempo que isto é relido
 const ESPERA_DETALHE = 160; // passar pela lista com as setas não dispara uma busca por entrega
 
 const relativo = (iso) => {
@@ -78,7 +82,9 @@ const comMencoes = (texto) => String(texto ?? '').split(/(@[a-z0-9._-]+)/gi).map
 export function montarEquipe(deps) {
   const { api, raizes } = deps;
   const novoEstado = () => ({
-    aba: 'entregas',     // parte do Mural: 'entregas' ou 'administrar'
+    aba: 'ranking',      // parte do Mural: 'ranking', 'entregas', 'conquistas' ou 'administrar'
+    // o que as telas Ranking e Conquistas mostram e o que a pessoa escolheu nelas
+    placar: { dados: null, erro: '', admin: false, em: 0, periodo: 'week', por: 'commits', torre: null, conquistasDe: null },
     feed: null,          // { posts, pinned, next, me, repos, adminPending }
     me: null,            // { id, role, admin } de quem está vendo
     carregando: false,
@@ -101,6 +107,7 @@ export function montarEquipe(deps) {
   let estado = novoEstado();
   let frescos = new Set();  // 'e12' ou 'p3': detalhe já buscado desde a última atualização da lista
   let pedidoFeed = 0;       // só a última busca vale (trocar o filtro no meio de uma busca)
+  let pedidoRanking = 0;
   let telaMural = null;     // partes fixas da tela; redesenhar troca só os miolos (não repete a animação de entrada)
   let telaPerfis = null;
   const folhas = new Map();      // id da entrega -> janela
@@ -190,6 +197,25 @@ export function montarEquipe(deps) {
     desenharMural();
   }
 
+  /** Os números do time: valem para o Ranking, as Conquistas e os Perfis. Enquanto a releitura não chega, ficam os anteriores. */
+  async function carregarRanking() {
+    const vez = ++pedidoRanking, era = estado;
+    try {
+      const dados = await chamar('ranking');
+      if (vez !== pedidoRanking || era !== estado) return;
+      Object.assign(estado.placar, { dados, erro: '', em: Date.now() });
+      estado.me = dados.me;
+    } catch (err) {
+      if (vez !== pedidoRanking || era !== estado) return;
+      estado.placar.erro = err.message;
+      if (estado.placar.dados && noRanking()) toast(err.message, 'erro');
+    }
+    if (noRanking()) desenharMural();
+    if (telaPerfis && !raizes.perfis.hidden) desenharPerfis();
+  }
+  const noRanking = () => !raizes.mural.hidden && ['ranking', 'conquistas'].includes(estado.aba);
+  addEventListener('focus', () => { if (noRanking() && Date.now() - estado.placar.em > RANKING_VELHO) carregarRanking(); });
+
   async function carregarPessoas() {
     try {
       estado.pessoas = await chamar('pessoas');
@@ -237,6 +263,15 @@ export function montarEquipe(deps) {
     deps.irPara('mural');
     desenharMural();
     mostrarNaLista(telaMural.lista);
+    if (!estado.feed) await carregarFeed();
+  }
+
+  async function abrirConquistas(id) {
+    estado.aba = 'conquistas';
+    estado.placar.conquistasDe = id;
+    deps.irPara('mural');
+    desenharMural();
+    raizes.mural.querySelector('[data-foco="conquistas-de"]')?.focus({ preventScroll: true }); // o botão clicado ficou na tela de Perfis
     if (!estado.feed) await carregarFeed();
   }
 
@@ -531,8 +566,13 @@ export function montarEquipe(deps) {
       fecharPainel(p);
     });
     const vazia = h('div', { class: 'folha contorno vazia', '--k': '0' });
-    raizes.mural.replaceChildren(h('div', { class: 'coluna lateral' }, cabeca, filtros, lista), fila);
-    telaMural = { cabeca, filtros, selRepo, selPessoa, atualizar, lista, fila, vazia, adm: null, desenhado: {} };
+    const { ranking, conquistas, ...desenhos } = montarRanking({
+      abrirPerfil, nomeRepo, abrirAdministrar: () => trocarAba('administrar', 'contas'), tentarDeNovo: carregarRanking,
+    });
+    const [torres, placar, quem] = ranking, [resumo, pecas] = conquistas;
+    raizes.mural.replaceChildren(h('div', { class: 'coluna lateral' }, cabeca, filtros, lista, placar, resumo), torres, fila, quem, pecas); // a ordem do Tab: abas, texto, torres e cartão
+    const partes = { ranking: [torres, placar, quem], entregas: [filtros, lista, fila], conquistas: [resumo, pecas] };
+    telaMural = { cabeca, filtros, selRepo, selPessoa, atualizar, lista, fila, vazia, partes, ...desenhos, adm: null, desenhado: {} };
   }
   function filtrar(campo, valor) {
     estado[campo] = valor;
@@ -540,10 +580,13 @@ export function montarEquipe(deps) {
     estado.atual = null;
     carregarFeed();
   }
-  async function trocarAba(aba) {
+  /** `folha`: qual janela de Administrar vem para a frente, com o foco nela. */
+  async function trocarAba(aba, folha) {
     estado.aba = aba;
     desenharMural();
+    if (folha) telaMural.adm?.escolher(folha, { foco: true });
     if (aba === 'administrar') { await recarregarAdmin(); desenharMural(); }
+    if (noRanking()) await carregarRanking(); // elogio, PIN e autoria mexem nos números
   }
 
   /** Só mexe no que mudou desde o último desenho (`chave` guarda o que está na tela). */
@@ -623,19 +666,22 @@ export function montarEquipe(deps) {
     if (!telaMural) montarMural();
     const t = telaMural;
     const admin = souAdmin();
-    if (!admin) estado.aba = 'entregas';
+    if (!admin && estado.aba === 'administrar') estado.aba = 'ranking';
     const administrando = estado.aba === 'administrar';
     const pendentes = estado.feed?.adminPending ?? 0;
     seMudou('cabeca', [admin, estado.aba, pendentes], () => {
       const aba = (id, texto, n) => h('button', { type: 'button', 'data-foco': id, 'aria-pressed': String(estado.aba === id), onclick: () => trocarAba(id) },
         texto, n ? h('small', { class: 'selo', 'aria-label': `${n} aguardando você` }, String(n)) : null);
-      trocarFilhos(t.cabeca, admin
-        ? h('div', { class: 'abas recuada', role: 'group', 'aria-label': 'Partes do Mural' }, aba('entregas', 'Entregas'), aba('administrar', 'Administrar', pendentes))
-        : h('h1', {}, 'Mural'));
+      trocarFilhos(t.cabeca, h('div', { class: 'abas recuada', role: 'group', 'aria-label': 'Partes do Mural' },
+        aba('ranking', 'Ranking'), aba('entregas', 'Entregas'), aba('conquistas', 'Conquistas'), admin ? aba('administrar', 'Administrar', pendentes) : null));
     });
-    for (const el of [t.filtros, t.lista, t.fila]) el.hidden = administrando;
+    raizes.mural.dataset.parte = estado.aba;
+    for (const [nome, els] of Object.entries(t.partes)) for (const el of els) el.toggleAttribute('hidden', nome !== estado.aba); // o desenho (SVG) não tem a propriedade hidden
     if (t.adm) t.adm.caixa.hidden = !administrando;
     if (administrando) return desenharAdmin();
+    estado.placar.admin = admin;
+    if (estado.aba === 'ranking') return t.desenharRanking(estado.placar);
+    if (estado.aba === 'conquistas') return t.desenharConquistas(estado.placar);
 
     const repos = estado.feed?.repos ?? [];
     seMudou('repos', [repos, estado.filtroRepo], () => t.selRepo.replaceChildren(h('option', { value: '' }, 'Repositórios'),
@@ -693,9 +739,10 @@ export function montarEquipe(deps) {
         h('button', { type: 'button', class: 'barra' }, h('b', {}, nome), id === 'pedidos' ? selo : null),
         h('div', { class: 'corpo' }, miolos[id]));
     }));
-    montarFolhas(caixa)('pedidos');
+    const escolher = montarFolhas(caixa);
+    escolher('pedidos');
     raizes.mural.append(caixa);
-    telaMural.adm = { caixa, miolos, selo };
+    telaMural.adm = { caixa, miolos, selo, escolher };
   }
 
   function desenharAdmin() {
@@ -882,11 +929,16 @@ export function montarEquipe(deps) {
     if (!perfil) return [topo, nota('Carregando as entregas…')];
 
     const { deliveries, pins, showcase } = perfil.dados;
+    const doTime = estado.placar.dados?.people.find((x) => x.id === id);
     const recentes = perfil.posts.filter((x) => !x.superDelivery);
     return [topo,
       h('div', { class: 'numeros' },
+        doTime ? h('span', {}, h('b', {}, doTime.commits.week.toLocaleString('pt-BR')), doTime.commits.week === 1 ? 'commit na semana' : 'commits na semana') : null,
         h('span', {}, h('b', {}, Number(deliveries).toLocaleString('pt-BR')), Number(deliveries) === 1 ? 'entrega' : 'entregas'),
-        h('span', {}, h('b', {}, Number(pins).toLocaleString('pt-BR')), Number(pins) === 1 ? 'super entrega' : 'super entregas')),
+        h('span', {}, h('b', {}, Number(pins).toLocaleString('pt-BR')), Number(pins) === 1 ? 'super entrega' : 'super entregas'),
+        doTime ? h('span', {}, h('b', {}, `${conquistadas(doTime)} de ${CONQUISTAS.length}`), 'conquistas') : null),
+      doTime ? h('button', { type: 'button', class: 'estante', 'data-foco': 'conquistas', 'aria-label': `Ver as conquistas de ${p.displayName}`, onclick: () => abrirConquistas(id) },
+        estante(doTime, doTime.id === estado.placar.dados.me.id)) : null,
       logins.length ? null : nota(p.isMe
         ? 'Seu perfil ainda não está ligado ao GitHub. Peça a um administrador para ligar, e as suas entregas aparecem aqui.'
         : 'Esta pessoa ainda não está ligada ao GitHub.'),
@@ -922,6 +974,7 @@ export function montarEquipe(deps) {
     for (const [id, el] of folhasPessoa) if (!ids.includes(id)) { el.remove(); folhasPessoa.delete(id); }
     fila.style.setProperty('--n', String(Math.max(1, Math.min(3, ids.length))));
     if (!pessoas.length) return;
+    const semana = new Map(estado.placar.dados?.people.map((p) => [p.id, p.commits.week]));
     for (const p of pessoas) {
       let folha = folhasPessoa.get(p.id);
       if (!folha) {
@@ -930,7 +983,8 @@ export function montarEquipe(deps) {
         folhasPessoa.set(p.id, folha);
         fila.append(folha);
       }
-      folha.querySelector('.barra').replaceChildren(avatar(p.displayName, p.username, 24), h('b', {}, p.displayName), h('em', {}, `@${p.username}`));
+      folha.querySelector('.barra').replaceChildren(avatar(p.displayName, p.username, 24), h('b', {}, p.displayName),
+        h('em', {}, semana.has(p.id) ? `${contar(semana.get(p.id), 'commits')} na semana` : `@${p.username}`));
     }
     enfileirar(fila, rodada(ids.map(String), String(estado.pessoa)), 2);
     preencher(folhasPessoa.get(estado.pessoa).querySelector('.rolagem'), corpoDoPerfil(estado.pessoa));
@@ -945,11 +999,12 @@ export function montarEquipe(deps) {
       const desenhar = view === 'perfis' ? desenharPerfis : desenharMural;
       desenhar();
       const pessoas = estado.pessoas ? null : carregarPessoas().then(() => { if (era === estado) desenhar(); });
+      const ranking = view === 'perfis' || estado.aba !== 'entregas' ? carregarRanking() : null;
       if (view === 'mural') {
         await carregarFeed();
         if (era === estado && estado.aba === 'administrar') { await recarregarAdmin(); if (era === estado) desenharMural(); }
       }
-      await pessoas;
+      await Promise.all([pessoas, ranking]);
     },
     /** Saiu da conta: esquece tudo o que foi carregado. */
     limpar() {
@@ -957,6 +1012,7 @@ export function montarEquipe(deps) {
       estado = novoEstado();
       frescos = new Set();
       pedidoFeed += 1;
+      pedidoRanking += 1;
       for (const m of [folhas, folhasPessoa, campos, formularios]) m.clear();
       telaMural = null;
       telaPerfis = null;
