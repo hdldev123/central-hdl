@@ -61,6 +61,18 @@
       "tela": "https://raw.githubusercontent.com/hdldev123/central-hdl/main/ui/telas/bussola.webp",
       "cor": "#f5b83d",
       "tag": "bussola"
+    },
+    {
+      "id": "cofre",
+      "nome": "Cofre",
+      "descricao": "As senhas das contas da empresa em cofres separados, com papéis, registro de quem abriu cada uma e cópia de emergência.",
+      "categoria": "Segurança",
+      "repo": "hdldev123/cofre-releases",
+      "nomeWindows": "Cofre",
+      "executavel": "Cofre.exe",
+      "icone": "https://raw.githubusercontent.com/hdldev123/central-hdl/main/icones/cofre.png",
+      "tela": "https://raw.githubusercontent.com/hdldev123/central-hdl/main/ui/telas/cofre.webp",
+      "tag": "cofre"
     }
   ]
 }

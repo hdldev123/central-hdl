@@ -109,6 +109,7 @@ Tudo fica na conta da empresa no GitHub, **`hdldev123`** (a mesma do Luz de Mina
 - `hdldev123/central-hdl` (público): este projeto (com `catalogo.json` e `icones/` na branch `main`) e as versões da própria Central.
 - `hdldev123/prosa-releases` (público): só as versões do Prosa.
 - `hdldev123/hello-prosa` (privado): o código do Prosa e o banco (migrações do Supabase).
+- `hdldev123/cofre-releases` (público): só as versões do Cofre. Este endereço também está **fixo no código** (`REPO_FIXO`, em `lib/catalog.js`): o Cofre guarda as senhas da empresa, e o catálogo sozinho não pode apontá-lo para outro lugar. Mudar o repositório exige versão nova da Central.
 
 Até outubro de 2026 os três ficavam na conta pessoal `contatomeigre` e foram **transferidos** (não copiados) para a `hdldev123`. O GitHub redireciona os endereços antigos, e é isso que mantém funcionando as Centrais e os Prosas instalados antes da troca. Para não quebrar esse redirecionamento: **não crie repositórios com esses nomes na `contatomeigre` e não apague nem renomeie essa conta.**
 
@@ -205,7 +206,7 @@ Ao clicar em **Abrir**, todo app do catálogo ganha a mesma tela de abertura, mo
 
 A Central relê o catálogo a cada verificação (a cada 30 min ou em "Procurar atualizações"), então **não é preciso publicar uma versão nova dela** para aparecer um app novo. Sem internet, ela usa a última cópia do catálogo que baixou.
 
-Cada entrada é conferida e, se tiver erro, é ignorada (as outras continuam valendo) e o motivo vai para o registro: `id` só com letras minúsculas, números e hífen, sem repetir; `nome`, `repo` (`dono/repositório`) e `executavel` obrigatórios; `executavel` é só o nome do `.exe`, sem pastas; `icone` e `tela` precisam ser `https://`. Se o arquivo vier sem a lista `apps`, a Central mantém a última cópia boa.
+Cada entrada é conferida e, se tiver erro, é ignorada (as outras continuam valendo) e o motivo vai para o registro: `id` só com letras minúsculas, números e hífen, sem repetir; `nome`, `repo` (`dono/repositório`) e `executavel` obrigatórios; `executavel` é só o nome do `.exe`, sem pastas; `icone` e `tela` precisam ser `https://`; `repo` do Cofre só o que está fixo no código. Se o arquivo vier sem a lista `apps`, a Central mantém a última cópia boa.
 
 ## Quando algo dá errado
 
