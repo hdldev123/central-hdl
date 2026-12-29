@@ -267,6 +267,19 @@ test('catálogo: entradas inválidas são descartadas sem derrubar as outras', (
   assert.throws(() => validateCatalog({ aplicativos: [] }), /lista "apps"/);
 });
 
+test('catálogo: o Cofre só vem do repositório dele', () => {
+  const cofre = { id: 'cofre', nome: 'Cofre', repo: 'hdldev123/cofre-releases', executavel: 'Cofre.exe', tag: 'cofre' };
+  assert.equal(validateCatalog({ apps: [cofre] }).apps.length, 1);
+  for (const repo of ['outra-conta/cofre-releases', 'hdldev123/prosa-releases']) {
+    const { apps, problemas } = validateCatalog({ apps: [{ ...cofre, repo }] });
+    assert.equal(apps.length, 0);
+    assert.match(problemas[0], /cofre\): repo deve ser hdldev123\/cofre-releases/);
+  }
+  const doArquivo = validateCatalog(JSON.parse(fs.readFileSync(new URL('../catalogo.json', import.meta.url), 'utf8')));
+  assert.deepEqual(doArquivo.problemas, []);
+  assert.ok(doArquivo.apps.some((a) => a.id === 'cofre' && a.tag === 'cofre'), 'sem a tag, o Cofre nasceria livre para todos');
+});
+
 test('registro em arquivo vira .old ao passar do limite', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'central-log-'));
   try {
